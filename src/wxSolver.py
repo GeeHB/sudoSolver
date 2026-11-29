@@ -772,9 +772,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._timer_start(GUIConsts.TIMER_ID_SELECTED)
 
         self._draw_selectionBlink()
-
-        if self.helpers_.showMatrix:
-            self._draw_helpMatrix_ex()
+        self._draw_helpMatrix_ex()
 
 
     # End of edition mode
@@ -819,8 +817,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         super()._edit_updatePos(prevPos, currentPos)
 
-        if self.helpers_.showMatrix:
-            self._draw_helpMatrix_ex()
+        self._draw_helpMatrix_ex()
 
     #
     # Files / arrays

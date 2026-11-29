@@ -25,12 +25,10 @@
     * .sudoku_params.txt
   * Array creation : find a new algo ?
   * soluce found : accept all hyps. <- remove all hyps.
-  * Error
-    * Remove colour when blinling ends
-    * BUG : -> show solution on debug mode ?
+  
     
 #### Version 4.1.4
-* 26 nov. 2026
+* 29 nov. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -43,6 +41,7 @@
   * GUITheme <- Portable themes management (fonts and colours) 
       * wxOwnCombo & wxOwnCombaData : owner-drawn combobox for tag management
       * add specific colours for edition and resolution
+      * dynamic colours (added to the theme)
   * Helpers
     * Help matrix - show (on demand) possible element's values in sided small clickable matrix
     * Show line and col for selected item
@@ -58,8 +57,9 @@
   * Flickering effect on pygame displays
   * Error in centering calculation
   * BUG : sudoku MUST exist before loading values from file !!!
-  * BUG : accelerators still active even if associated menu item is deastivated
+  * BUG : accelerators still active even if associated menu item are not activated
   * BUG : invalid non empty elements in the array (confusion between value 0 and STATUS_EMPTY bit) 
+  * BUG : timers still active when edit is canceled
 
 #### Version 4.1.0
 * 16 oct. 2026

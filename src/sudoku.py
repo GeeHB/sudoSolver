@@ -709,7 +709,7 @@ class sudoku(threading.Thread):
         count:int = 0
         for index in range(ARRAY_SIZE):
             if not self.elements_[index].isOriginal():
-                self.elements_[index].empty(True)
+                self.elements_[index].empty(False)  # keep solution if exists
                 count+=1
 
         return count
@@ -756,7 +756,7 @@ class sudoku(threading.Thread):
             index = -1
             while id > 0 :
                 index+=1
-                if self.elements_[index].isEmpty():
+                if self[index].isEmpty():
                     id-=1
             self.nonEmptyCount_+=1
 
@@ -806,9 +806,9 @@ class sudoku(threading.Thread):
     def hyp_accept(self, colFrom:int , colTo:int)->int:
         count:int = 0
         if colFrom != colTo and colFrom != hypColourID.NO_HYP:
-            for index in range(ARRAY_SIZE):
-                if colFrom == self.elements_[index].hypothesis:
-                    self.elements_[index].hypothesis = colTo
+            for elmnt in self.elements_:
+                if colFrom == elmnt.hypothesis:
+                    elmnt.hypothesis = colTo
                     count+=1
 
         return count
@@ -825,9 +825,9 @@ class sudoku(threading.Thread):
     def hyp_reject(self, colFrom:int)->int:
         count:int = 0
         if colFrom != hypColourID.NO_HYP:
-            for index in range(ARRAY_SIZE):
-                if colFrom == self.elements_[index].hypothesis:
-                    self.elements_[index].empty(False)  # keep soluce if any
+            for elmnt in self.elements_:
+                if colFrom == elmnt.hypothesis:
+                    elmnt.empty(False)  # keep soluce if any
                     count+=1
 
         return count
