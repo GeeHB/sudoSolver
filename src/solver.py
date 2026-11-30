@@ -627,7 +627,7 @@ class solver:
         found:bool = False
 
         # Let's go
-        match self.params_.progressMode_ :
+        match self.params_.progressMode_:
             case self.params_.PROGRESS_MULTITHREADED:
                 found = self.resolve_multiThreaded()
 

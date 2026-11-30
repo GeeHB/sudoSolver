@@ -76,6 +76,8 @@ class sudoku(threading.Thread):
     @found.setter
     def found(self, newVal : bool):
         self.found_ = newVal
+        if self.found_:
+            self.nonEmptyCount_ = ARRAY_SIZE
 
     def hasASolution(self):
         self.found = False
@@ -1226,7 +1228,7 @@ class sudoku(threading.Thread):
         for elmt in self.elements_:
             if not elmt.isOriginal():
                 elmt.empty(deep = False)
-
+                self.nonEmptyCount_-=1
     #
     # Method overloaded from threading.Thread
     #

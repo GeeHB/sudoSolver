@@ -708,6 +708,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.sudoku_.completed():
             return  # nothing to do if already finished
 
+        print(self.sudoku_.nonEmpty)
+
         if create:
             self.edition_.creating = True
             self.parent_.modeChanged(wxEditionMode.MODE_CREATION)
@@ -754,9 +756,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                     self.draw_update()
         else:
             if not self.sudoku_.found :
-                self._resolve_searchSolution()
                 self.parent_.modeChanged(wxEditionMode.MODE_NONE)
                 self.edition_.editing = False
+                self._resolve_searchSolution()
                 return
 
         super()._edit_start(creationMode, initPos)
@@ -774,7 +776,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         if self.helpers_.showColAndLine or self.helpers_.highLightValue:
             self.draw() # First time display without blinking !!!
-        else:
+
+        if not self.helpers_.showColAndLine:
             self._timer_start(GUIConsts.TIMER_ID_SELECTED)
 
         self._draw_selectionBlink()
@@ -859,7 +862,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._menu_setItemsStates()
 
             self.parent_.hyp_onClear()
-            self._edit_countChanged() # new elements have values
+            self._edit_countChanged(True) # new elements have values
             self.draw_update()
 
     # Load an array
@@ -1229,7 +1232,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             case menuConsts.ID_SOLVE_OBVIOUS:
                 self._obvious_findValues(True)
             case menuConsts.ID_SOLVE_RESOLVE_SINGLE:
-                    self._resolve_multiThreaded()
+                    self._resolve_singleThreaded()
             case menuConsts.ID_SOLVE_RESOLVE_MULTI:
                     self._resolve_multiThreaded()
             case menuConsts.ID_SOLVE_REVERT:
@@ -1320,7 +1323,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Double click with left button -> start edition or resolution
     #
     def _mouse_onLButtonDblClick(self, event:wx.MouseEvent):
-        if self.sudoku_.isOk() and not self.edition_.editing :
+        if self.sudoku_.isOk() and not self.sudoku_.found and not self.edition_.editing :
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY:
                 dlg = wx.MessageDialog(
@@ -1551,7 +1554,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             if not self.resolve():
                 wx.MessageBox(GUIStrings.STR_NO_SOLUTION, APP_SHORT_NAME, wx.ICON_INFORMATION | wx.OK, self)
+                return
 
+            self.parent_.countChanged(self.sudoku_.nonEmpty)
             self.directDraw_ = False
             self.draw_update()
             self._resolve_showStats()
@@ -1561,6 +1566,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.params_.progressMode_ = self.params_.PROGRESS_SHOW_SAME_THREAD
 
             if self.resolve():
+                self.parent_.countChanged(self.sudoku_.nonEmpty)
                 self.draw_update()
                 self._resolve_showStats()
             else:
@@ -1582,13 +1588,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         title=GUIStrings.STR_SOLVE_SEARCH,
                         size=wx.Size(250, 100),
                         style=wx.DEFAULT_DIALOG_STYLE & ~(wx.RESIZE_BORDER | wx.MINIMIZE_BOX))
-        wx.StaticText(dlg, label=GUIStrings.STR_SOLVE_SEARCHING, pos=wx.Point(20, 30))
+        wx.StaticText(dlg, label=GUIStrings.STR_SOLVE_SEARCHING, pos=wx.Point(50, 100))
         dlg.CentreOnParent()
         dlg.Show()
 
         # Where stuff is done !!!
         import threading
         def run():
+            self.params_.progressMode_ = options.PROGRESS_NONE
             self.resolve()
             wx.CallAfter(dlg.Destroy)   # close dialog when finished
             wx.CallAfter(self._resolve_searchDone)
