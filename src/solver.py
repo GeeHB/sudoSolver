@@ -708,7 +708,7 @@ class solver:
 
     # Change current GUI theme
     #
-    def _theme_changeByName(self, name:str)->bool:
+    def _theme_changeByName(self, name:str, force:bool = False)->bool:
         if name not in list(GUITheme.colourThemes.keys()):
             print(f"Error - '{name}' is not a valid theme name. The theme '{GUITheme.DEF_THEME_NAME}' will be use instead")
             name = GUITheme.DEF_THEME_NAME
@@ -717,12 +717,11 @@ class solver:
             print(f"Error - The colour list for the theme '{name}' is incomplete. The theme '{GUITheme.DEF_THEME_NAME}' will be use instead")
             name = GUITheme.DEF_THEME_NAME
 
-        if name == self.theme_.name:
+        if not force and name == self.theme_.name:
             return False    # Theme has not changed
 
         # Retreive fonts informations
         self.theme_.name = name
-
         try:
             self.theme_.canvasFont_.faceName = GUITheme.colourThemes[name]["fonts"]["canvas"]["faceName"]  # pyright: ignore[reportCallIssue, reportArgumentType, reportAttributeAccessIssue]
             self.theme_.canvasFont_.size = GUITheme.colourThemes[name]["fonts"]["canvas"]["size"]  # pyright: ignore[reportCallIssue, reportArgumentType, reportAttributeAccessIssue]

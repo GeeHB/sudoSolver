@@ -19,16 +19,12 @@
    * PyGame 2.1.2
 
 #### todo
-  * Keep choices
-    * theme
-    * display options
-    * .sudoku_params.txt
   * Array creation : find a new algo ?
   * soluce found : accept all hyps. <- remove all hyps.
   
     
 #### Version 4.1.4
-* 29 nov. 2026
+* 30 nov. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -53,6 +49,7 @@
       * offer a value
   * Add 'Display' menu
   * 'All' strings (should be) in a single file : GUIStrings.py
+  * Load and save display parameters in a json file
 * Corrections
   * Flickering effect on pygame displays
   * Error in centering calculation

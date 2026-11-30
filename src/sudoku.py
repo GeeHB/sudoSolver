@@ -425,10 +425,11 @@ class sudoku(threading.Thread):
 
     # Get the temp file name
     #
-    def _file_tempFileName(self):
+    def _file_tempFileName(self)->str:
         baseDir = pathlib.Path(__file__).resolve().parent
         fullPath = baseDir / GUIStrings.FILE_TEMP_NAME
         return str(fullPath)
+
 
     # Does the temp file exist ?
     #

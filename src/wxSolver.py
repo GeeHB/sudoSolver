@@ -7,7 +7,9 @@
 #   Description :   draw sudoku using the wxPython library
 #                   Fedora : sudo dnf install python3-wxpython4
 #
+import json
 import math
+import pathlib
 import sys
 from enum import IntEnum
 from typing import override
@@ -323,7 +325,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def init_start(self):
         solver.solver.initialize(self)
 
-        self._theme_changeByName(GUITheme.DEF_THEME_NAME)
+        self._params_load() # reload parameters
+
+        self._theme_changeByName(self.theme_.name, True)
         self._draw_fontSize2PixelSize()
 
         self._menu_create()
@@ -380,6 +384,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         self._draw_freeMemoryDC()
 
+        self._params_save()
 
     # Set/change the current array's filename
     #
@@ -733,6 +738,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #
     @override
     def _edit_start(self, creationMode: bool, initPos:bool = True):
+        self._notify_stop() # Don't forget to stop prev. notification timer !
+
         if creationMode:
             self.parent_.hyp_onClear()
 
@@ -752,7 +759,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self.edition_.editing = False
                 return
 
-        self._notify_stop() # Don't forget to stop prev. notification timer !
         super()._edit_start(creationMode, initPos)
 
         self._menu_setItemsStates()
@@ -783,8 +789,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         if not endApp:
             self._menu_setItemsStates()
-
-            self._timer_stop(GUIConsts.TIMER_ID_SELECTED)
+            self._timer_stop()      # Stop all timers
             self._notify_stop()
 
             self.edition_.editing = False
@@ -1389,7 +1394,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #
     # @return : (ZoneID, x coordinate, y coordinate)
     #           If ZoneID == ZONE_NOWHERE, x and y are undefined
-    #@override
+    @override
     def _mouse_translatePosition(self, pos: tuple[int,int])->tuple[solver.ownZone, int, int]:
         ret:tuple[int, int, int] = solver.solver._mouse_translatePosition(self, pos)
         if ret[0] == solver.ownZone.ZONE_NOWHERE and self.helpers_.showMatrix:
@@ -1447,12 +1452,59 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _notify_stop(self, endApp:bool = False):
         if self._timer_isSet(GUIConsts.TIMER_ID_NOTIFYING):
-            super()._notify_stop(endApp)
             self._timer_stop(GUIConsts.TIMER_ID_NOTIFYING)
+            super()._notify_stop(endApp)
 
             if self.sudoku_.notify_end():
                 self.draw() # redraw the whole matrix
                 self._draw_helpMatrix_ex()
+
+    # Parameters
+    #
+
+    # Get the parameters file name
+    def _params_getFilename(self)->str:
+        baseDir = pathlib.Path(__file__).resolve().parent
+        fullPath = baseDir / GUIStrings.FILE_PARAMS_NAME
+        return str(fullPath)
+
+    # Loading parameters
+    def _params_load(self):
+        filePath:pathlib.Path = pathlib.Path(self._params_getFilename())
+        if filePath.exists() :
+            with open(filePath, "r", encoding="utf-8") as f:
+                parameters = json.load(f)
+
+            self.theme_.name = parameters.get(GUIStrings.STR_PARAMS_THEME, GUITheme.DEF_THEME_NAME)
+
+            if GUIStrings.STR_PARAMS_CENTER in parameters :
+                self.params_.center = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_CENTER])
+
+            if GUIStrings.STR_PARAMS_SHOW_MATRIX in parameters :
+                self.helpers_.showMatrix = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX])
+
+            if GUIStrings.STR_PARAMS_COL_LINE in parameters :
+                self.helpers_.showColAndLine = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COL_LINE])
+
+            if GUIStrings.STR_PARAMS_HILITE_VALUE in parameters :
+                self.helpers_.highLightValue = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_HILITE_VALUE])
+
+    # Saving parameters
+    def _params_save(self):
+        parameters:dict[str, str | int] = {}
+
+        parameters[GUIStrings.STR_PARAMS_THEME] = self.theme_.name
+        parameters[GUIStrings.STR_PARAMS_CENTER] = GUIStrings.STR_YES if self.params_.center else GUIStrings.STR_NO
+        parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX] = GUIStrings.STR_YES if self.helpers_.showMatrix else GUIStrings.STR_NO
+        parameters[GUIStrings.STR_PARAMS_COL_LINE] = GUIStrings.STR_YES if self.helpers_.showColAndLine else GUIStrings.STR_NO
+        parameters[GUIStrings.STR_PARAMS_HILITE_VALUE] = GUIStrings.STR_YES if self.helpers_.highLightValue else GUIStrings.STR_NO
+
+        with open(self._params_getFilename(), "w", encoding="utf-8") as f:
+            json.dump(parameters, f, indent=4)
+
+    # Conversion for parameters file
+    def _params_str2bool(self, value:str)->bool:
+        return (value == GUIStrings.STR_YES)
 
     # Find all the obvious values
     #
@@ -1590,8 +1642,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Change colour's theme
     @override
-    def _theme_changeByName(self, name:str)->bool:
-        ret:bool = solver.solver._theme_changeByName(self, name)
+    def _theme_changeByName(self, name:str, force:bool = False)->bool:
+        ret:bool = solver.solver._theme_changeByName(self, name, force)
         if ret:
             # Apply new colours to hyp. panel
             self.hypsPanel_.setBackgroundColour(self.theme_.colours_[GUITheme.colourID.ID_CANVAS_BK])
@@ -1704,8 +1756,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def _timer_start(self, id:int):
         self.timers_[id].start()
 
-    def _timer_stop(self, id:int):
-        self.timers_[id].stop()
+    def _timer_stop(self, id:int|None = None):
+        if id is not None:
+            self.timers_[id].stop()
+        else:
+            for timer in range(GUIConsts.TIMER_COUNT):
+                self._timer_stop(timer)
 #
 #  Owner-drawn combobox
 #

@@ -64,7 +64,7 @@ FILE_COMMENTS:str = '#'  # Comment lines start with
 FILE_EXTENSION:str = '.txt'
 FILE_EXPORT_EXTENSION:str = '.solution'  # A solution sudoku file
 
-FILE_PARAMS_NAME:str='.sudoku_params.txt'   # app. parameters
+FILE_PARAMS_NAME:str='.sudoku_params.json'   # app. parameters
 
 FILE_TEMP_NAME:str='.sudoku_temp.txt'       # Temporary saved
 FILE_TEMP_DETAILS_SEP:str = '-'
@@ -187,5 +187,18 @@ STR_HELP_FOUND_ERRORS:str = 'errors were found.'
 #
 
 STR_ERROR_INVALID_PYTHON_VER:str = "Invalid python version. Expected min. release"
+
+#
+#  Parameters
+#
+
+STR_YES:str = "yes"
+STR_NO:str = "no"
+
+STR_PARAMS_THEME:str = "theme"
+STR_PARAMS_CENTER:str = "center"
+STR_PARAMS_COL_LINE:str = "col_line"
+STR_PARAMS_HILITE_VALUE:str = "hilite_value"
+STR_PARAMS_SHOW_MATRIX:str = "matrix"
 
 # EOF
