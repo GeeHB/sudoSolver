@@ -307,7 +307,7 @@ class solver:
     #               if None, current sudoku will be drawn
     #   redrawBackground : if True the background will be enterely redrawn
     #
-    def draw(self, elements : list[element] | None = None, redrawBackground : bool = False):
+    def draw(self, elements : list[element] | None = None, redrawBackground : bool = False, idSelected:int | None = None):
         if elements is None :
             elements = self.sudoku_.elements_
 
@@ -322,7 +322,7 @@ class solver:
             for line in range(LINE_COUNT):
                 for row in range(ROW_COUNT):
                     currentElement = elements[position.index]
-                    bk, txt = self._theme_getElementColours(position.index, False)
+                    bk, txt = self._theme_getElementColours(position.index, False if idSelected is None else (idSelected == position.index))
                     self._draw_singleElement(
                         row, line,
                         currentElement.num,

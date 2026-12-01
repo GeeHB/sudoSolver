@@ -721,6 +721,19 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         self._edit_start(create, row is None)
 
+    # The suser select or unselect a display helper
+    #
+    def _edit_displayHelperChanged(self):
+        if not self.edition_.editing:
+            return
+
+        if self.helpers_.showColAndLine:
+            self._timer_stop(GUIConsts.TIMER_ID_SELECTED)
+        else:
+            self._timer_start(GUIConsts.TIMER_ID_SELECTED)
+
+        self.draw(redrawBackground=True,idSelected=self.edition_.currentPos_.index)
+
     # Done / End
     #
     def _edit_done(self):
@@ -1211,11 +1224,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             case menuConsts.ID_DISPLAY_HELP_COL_LINE:
                 self.helpers_.showColAndLine = not self.helpers_.showColAndLine
-                self.draw_update()
+                self._edit_displayHelperChanged()
 
             case menuConsts.ID_DISPLAY_HELP_NUMBER:
                 self.helpers_.highLightValue = not self.helpers_.highLightValue
-                self.draw_update()
+                self._edit_displayHelperChanged()
 
             case menuConsts.ID_EDIT_UNDO:
                 self._edit_undo()
@@ -1272,7 +1285,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self.menuBar_.Enable(menuConsts.ID_EDIT_DONE, editOn)
         self.menuBar_.Enable(menuConsts.ID_EDIT_CANCEL, editOn)
 
-        state : bool = not editOn
+        #state : bool = not editOn
+        state : bool = True
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_MATRIX, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COL_LINE, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_NUMBER, state)

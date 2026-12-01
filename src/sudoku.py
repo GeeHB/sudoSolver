@@ -420,6 +420,8 @@ class sudoku(threading.Thread):
         if hypColours is not None and len(hypColours)>1:
             comments.append(hypColours)
 
+        self.notify_end()
+
         fileName:str = self._file_tempFileName()
         return self._file_save(fileName, fileComments=comments, saveStatus=True)
 
