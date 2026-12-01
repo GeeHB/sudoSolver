@@ -958,7 +958,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             wx.MessageBox(GUIStrings.STR_HELP_ARRAY_FULL, GUIStrings.STR_HELP_OFFER,
                         wx.ICON_EXCLAMATION | wx.OK, self)
         else:
-            if self.helpers_.showColAndLine or self.helpers_.highLightValue :
+            if self.helpers_.showColAndLine :
                 self._edit_updatePos(self.edition_.currentPos_, pointer(pos))
             else:
                 self.draw_update()
@@ -1457,7 +1457,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._timer_stop(GUIConsts.TIMER_ID_NOTIFYING)
             super()._notify_stop(endApp)
 
-            if self.sudoku_.notify_end():
+            if self.sudoku_.notify_end() and not endApp:
                 self.draw() # redraw the whole matrix
                 self._draw_helpMatrix_ex()
 
@@ -1957,7 +1957,7 @@ class wxSolverFrame(wxMainFrame):
                                         GUIStrings.STR_HELP_ERROR,
                                         GUIStrings.STR_HELP_ERRORS,
                                         GUIStrings.STR_HELP_OBVIOUS_SINGLE,
-                                        GUIStrings.STR_HELP_OBVIOUS_ALL,
+                                        #GUIStrings.STR_HELP_OBVIOUS_ALL,
                                 ],
                                 style=wx.CB_DROPDOWN | wx.CB_READONLY)
         self.helpCombo_.SetSelection(0)

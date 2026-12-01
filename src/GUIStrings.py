@@ -170,7 +170,7 @@ STR_FILLED:str = 'Filled'
 STR_TIP_HELP:str = 'Resolution helpers'
 
 STR_HELP_CHOOSE:str = STR_TIP_HELP
-STR_HELP_OBVIOUS_SINGLE:str = "Single obvious value"
+STR_HELP_OBVIOUS_SINGLE:str = "Obvious value"
 STR_HELP_OBVIOUS_ALL:str = STR_SOLVE_OBVIOUS
 
 STR_HELP_OFFER:str = 'Offer a value'

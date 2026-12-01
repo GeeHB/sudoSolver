@@ -24,7 +24,7 @@
   
     
 #### Version 4.1.4
-* 30 nov. 2026
+* 1 dec. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -57,6 +57,7 @@
   * BUG : accelerators still active even if associated menu item are not activated
   * BUG : invalid non empty elements in the array (confusion between value 0 and STATUS_EMPTY bit) 
   * BUG : timers still active when edit is canceled
+  * BUG : invalid non-empty element count
 
 #### Version 4.1.0
 * 16 oct. 2026
