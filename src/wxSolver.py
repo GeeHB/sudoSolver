@@ -708,8 +708,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.sudoku_.completed():
             return  # nothing to do if already finished
 
-        print(self.sudoku_.nonEmpty)
-
         if create:
             self.edition_.creating = True
             self.parent_.modeChanged(wxEditionMode.MODE_CREATION)
@@ -729,6 +727,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.edition_.creating:
             self.parent_.hyp_onClear()
             self.sudoku_.edit_acceptAll(True)
+
 
         self._edit_stop()
         self._hyp_updateNonEmptyCount()
@@ -766,8 +765,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self._menu_setItemsStates()
 
         # Anything to edit ?
-        if len(self.sudoku_.elements_) == 0:
-            self.sudoku_.empty()
+        if len(self.sudoku_) == 0:
+            self.sudoku_.empty()    # Create an array with empty elements
 
         if initPos:
             self.edition_.clear()    # move cursor to (0,0)
@@ -792,8 +791,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         if not endApp:
             self._menu_setItemsStates()
-            self._timer_stop()      # Stop all timers
             self._notify_stop()
+            self._timer_stop()      # Stop all timers
 
             self.edition_.editing = False
 
@@ -1323,7 +1322,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Double click with left button -> start edition or resolution
     #
     def _mouse_onLButtonDblClick(self, event:wx.MouseEvent):
-        if self.sudoku_.isOk() and not self.sudoku_.found and not self.edition_.editing :
+        if self.sudoku_.isOk() and not self.sudoku_.completed() and not self.edition_.editing :
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY:
                 dlg = wx.MessageDialog(
@@ -1425,7 +1424,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         for line in range(LINE_COUNT):
             for row in range(ROW_COUNT):
                 currentElement = self.sudoku_[position.index]
-                if currentElement.notifying and self.edition_.currentPos_ != position:
+                if currentElement.notifying and self.edition_.currentPos_ != position: # don't redraw selected element
                     bk, txt = self._theme_getElementColours(position.index, False)
                     self._draw_singleElement(
                         row, line,
