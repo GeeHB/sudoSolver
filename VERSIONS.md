@@ -20,8 +20,7 @@
 
 #### todo
   * Array creation : find a new algo ?
-  * soluce found : accept all hyps. <- remove all hyps.
-  
+  * Helper : auto-fill with obvious values
     
 #### Version 4.1.4
 * 1 dec. 2026
@@ -52,7 +51,7 @@
   * Load and save display parameters in a json file
 * Corrections
   * Flickering effect on pygame displays
-  * Error in centering calculation
+  * BUG : Error in centering calculation
   * BUG : sudoku MUST exist before loading values from file !!!
   * BUG : accelerators still active even if associated menu item are not activated
   * BUG : invalid non empty elements in the array (confusion between value 0 and STATUS_EMPTY bit) 

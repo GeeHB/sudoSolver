@@ -88,7 +88,7 @@ STR_NOT_SAVED:str = 'Current content has not been saved.\nDo you want to proceed
 STR_SAVE_SUCCESS:str= 'Current sudoku successfully saved as'
 
 STR_SOLUTION:str = 'Solution'
-STR_FOUND_SOLUTION:str = 'Congratulation.\n You find a solution for the array.'
+STR_FOUND_SOLUTION:str = 'Congratulations.\n\tOne solution found for this array.'
 STR_FOUND_A_SOLUTION:str = 'Found a solution'
 STR_NO_SOLUTION:str = 'No solution found for this array'
 

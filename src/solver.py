@@ -318,11 +318,11 @@ class solver:
                 self._draw_background()
 
             position:pointer = pointer(game = False)
-
+            selID:int = -1 if idSelected is None else idSelected
             for line in range(LINE_COUNT):
                 for row in range(ROW_COUNT):
                     currentElement = elements[position.index]
-                    bk, txt = self._theme_getElementColours(position.index, False if idSelected is None else (idSelected == position.index))
+                    bk, txt = self._theme_getElementColours(position.index, selID == position.index)
                     self._draw_singleElement(
                         row, line,
                         currentElement.num,
