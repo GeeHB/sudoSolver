@@ -23,7 +23,7 @@
   * Helper : auto-fill with obvious values
     
 #### Version 4.1.4
-* 1 dec. 2026
+* 2 dec. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags

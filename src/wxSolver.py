@@ -37,6 +37,7 @@ from options import (
     APP_SHORT_NAME,
     arrayComplexity,
     options,
+    progressMode,
 )
 from pointer import (
     ARRAY_SIZE,
@@ -376,7 +377,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #
     @override
     def end(self):
-        if self.sudoku_.modified and not self.sudoku_.completed():
+        #if self.sudoku_.modified and not self.sudoku_.completed():
+        if not self.sudoku_.completed():
             self.sudoku_.file_tempSave(self.hypsColours_.toTemp())     # keep a copy of current array as a temp file
 
         self._notify_stop(True)
@@ -741,7 +743,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.parent_.hyp_onClear()
             self.sudoku_.edit_acceptAll(True)
 
-
         self._edit_stop()
         self._hyp_updateNonEmptyCount()
 
@@ -1004,6 +1005,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Hypothesis and tags
     #
 
+    def _hyp_hide(self):
+        self.parent_.hyp_action(wxHypAction.ACTION_LIST_CLEAR)
+        self.parent_.modeChanged(wxEditionMode.MODE_NONE)
+
     # The user click on a colour in the combo
     #
     #  colID : index (in the theme list) of the selected colour
@@ -1090,6 +1095,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_NUMBER, menuConsts.IDS_DISPLAY_HELP_NUMBER)
         displayMenu.Check(menuConsts.ID_DISPLAY_HELP_NUMBER, self.helpers_.highLightValue)
+
+        #displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COMPLETE, menuConsts.IDS_DISPLAY_HELP_COMPLETE)
+        #displayMenu.Check(menuConsts.ID_DISPLAY_HELP_COMPLETE, self.helpers_.autoComplete)
 
         # Themes management
         displayMenu.AppendSeparator()
@@ -1203,10 +1211,13 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         # Other menu items
         match menuId:
             case menuConsts.ID_CREATE_EMPTY | menuConsts.ID_CREATE_EASY | menuConsts.ID_CREATE_MEDIUM | menuConsts.ID_CREATE_HARD :
+                self._hyp_hide()
                 self._file_New(menuId)
             case wx.ID_OPEN:
+                self._hyp_hide()
                 self._file_open()
             case wx.ID_SAVE:
+                self._hyp_hide()
                 self._file_save()
 
             case menuConsts.ID_DISPLAY_CENTER:
@@ -1496,6 +1507,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             if GUIStrings.STR_PARAMS_CENTER in parameters :
                 self.params_.center = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_CENTER])
 
+            if GUIStrings.STR_PARAMS_COMPLETE in parameters :
+                self.helpers_.autoComplete = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COMPLETE])
+
             if GUIStrings.STR_PARAMS_SHOW_MATRIX in parameters :
                 self.helpers_.showMatrix = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX])
 
@@ -1511,6 +1525,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         parameters[GUIStrings.STR_PARAMS_THEME] = self.theme_.name
         parameters[GUIStrings.STR_PARAMS_CENTER] = GUIStrings.STR_YES if self.params_.center else GUIStrings.STR_NO
+        parameters[GUIStrings.STR_PARAMS_COMPLETE] = GUIStrings.STR_YES if self.helpers_.autoComplete else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX] = GUIStrings.STR_YES if self.helpers_.showMatrix else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_COL_LINE] = GUIStrings.STR_YES if self.helpers_.showColAndLine else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_HILITE_VALUE] = GUIStrings.STR_YES if self.helpers_.highLightValue else GUIStrings.STR_NO
@@ -1563,7 +1578,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def _resolve_multiThreaded(self):
         if self.sudoku_.isOk():
             self.directDraw_ = True
-            self.params_.progressMode_ = self.params_.PROGRESS_MULTITHREADED
+            self.params_.progressMode_ = progressMode.PROGRESS_MULTITHREADED
 
             if not self.resolve():
                 wx.MessageBox(GUIStrings.STR_NO_SOLUTION, APP_SHORT_NAME, wx.ICON_INFORMATION | wx.OK, self)
@@ -1576,7 +1591,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     def _resolve_singleThreaded(self):
         if self.sudoku_.isOk():
-            self.params_.progressMode_ = self.params_.PROGRESS_SHOW_SAME_THREAD
+            self.params_.progressMode_ = progressMode.PROGRESS_SHOW_SAME_THREAD
 
             if self.resolve():
                 self.parent_.countChanged(self.sudoku_.nonEmpty)
@@ -1608,7 +1623,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         # Where stuff is done !!!
         import threading
         def run():
-            self.params_.progressMode_ = options.PROGRESS_NONE
+            self.params_.progressMode_ = progressMode.PROGRESS_NONE
             self.resolve()
             wx.CallAfter(dlg.Destroy)   # close dialog when finished
             wx.CallAfter(self._resolve_searchDone)

@@ -81,10 +81,11 @@ STR_EDITION:str = 'Sudoku edition'
 STR_EMPTY:str= 'empty'
 
 STR_EDIT:str = 'Edit'
+STR_PROCEED:str = 'Do you want to proceed?'
 STR_EDIT_OR_SOLVE:str = 'Do you want to edit or to solve the current sudoku?'
-STR_MODIFIED_ARRAY:str= 'The array has been modified. All modified elements will be turned into \'original\' elements.\nDo you want to proceed?'
+STR_MODIFIED_ARRAY:str= f"The array has been modified. All modified elements will be turned into \'original\' elements.\n{STR_PROCEED}"
 STR_WILDCARD:str= 'Text Files (*.txt)|*.txt|All Files (*.*)|*.*'
-STR_NOT_SAVED:str = 'Current content has not been saved.\nDo you want to proceed?'
+STR_NOT_SAVED:str = f"Current content has not been saved.\n{STR_PROCEED}"
 STR_SAVE_SUCCESS:str= 'Current sudoku successfully saved as'
 
 STR_SOLUTION:str = 'Solution'
@@ -92,10 +93,10 @@ STR_FOUND_SOLUTION:str = 'Congratulations.\n\tOne solution found for this array.
 STR_FOUND_A_SOLUTION:str = 'Found a solution'
 STR_NO_SOLUTION:str = 'No solution found for this array'
 
-STR_EMPTY_ARRAY:str = "The current sudoku array is empty."
+STR_EMPTY_ARRAY:str = 'The current sudoku array is empty.'
 STR_FINISHED_ARRAY:str = "The current sudoku is already completed."
 
-STR_CANCEL_LOOSE_CHANGES:str = "All changes will be lost.\nDo you want to proceed?"
+STR_CANCEL_LOOSE_CHANGES:str = f"All changes will be lost.\n{STR_PROCEED}"
 
 #
 # Menus & toolbar items
@@ -107,6 +108,7 @@ STR_DISPLAY_CENTER:str = 'Center array'
 STR_DISPLAY_HELP_MATRIX:str = 'Show help matrix'
 STR_DISPLAY_HELP_COL_LINE:str = 'Show column and line'
 STR_DISPLAY_HELP_NUMBER:str = 'Hightlight selected number'
+STR_DISPLAY_AUTO_COMPLETE:str= 'Auto-complete with obvious values'
 STR_DISPLAY_THEMES:str = 'Themes'
 
 # Creation menu
@@ -149,12 +151,12 @@ STR_EDIT_CANCEL:str =  STR_CREATE_CANCEL
 STR_TIP_EDIT_CANCEL:str = 'Cancel edition'
 
 # Contextual menu
-STR_POPUP_EMPTY:str = "Empty"
+STR_POPUP_EMPTY:str = 'Empty'
 
 # Temp file
 #
-STR_TEMP_FILE:str = "Previous sudoku"
-STR_TEMP_EXIST:str = "A stored sudoku exists on disk.\nDo you want to continue the resolution ?"
+STR_TEMP_FILE:str = 'Previous sudoku'
+STR_TEMP_EXIST:str = 'A stored sudoku exists on disk.\nDo you want to continue the resolution ?'
 
 #
 # Toolbar
@@ -186,19 +188,20 @@ STR_HELP_FOUND_ERRORS:str = 'errors were found.'
 # Errors
 #
 
-STR_ERROR_INVALID_PYTHON_VER:str = "Invalid python version. Expected min. release"
+STR_ERROR_INVALID_PYTHON_VER:str = 'Invalid python version. Expected min. release'
 
 #
 #  Parameters
 #
 
-STR_YES:str = "yes"
-STR_NO:str = "no"
+STR_YES:str = 'yes'
+STR_NO:str = 'no'
 
-STR_PARAMS_THEME:str = "theme"
-STR_PARAMS_CENTER:str = "center"
-STR_PARAMS_COL_LINE:str = "col_line"
-STR_PARAMS_HILITE_VALUE:str = "hilite_value"
-STR_PARAMS_SHOW_MATRIX:str = "matrix"
+STR_PARAMS_THEME:str = 'theme'
+STR_PARAMS_CENTER:str = 'center'
+STR_PARAMS_COMPLETE:str = 'auto_complete'
+STR_PARAMS_COL_LINE:str = 'col_line'
+STR_PARAMS_HILITE_VALUE:str = 'hilite_value'
+STR_PARAMS_SHOW_MATRIX:str = 'matrix'
 
 # EOF

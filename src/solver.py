@@ -21,7 +21,7 @@ from element import (
     hypColourID,
 )
 from hypColours import hypColours
-from options import options, stats
+from options import options, progressMode, stats
 from ownExceptions import reachedEndOfList, sudokuError
 from pointer import (
     ARRAY_SIZE,
@@ -628,10 +628,10 @@ class solver:
 
         # Let's go
         match self.params_.progressMode_:
-            case self.params_.PROGRESS_MULTITHREADED:
+            case progressMode.PROGRESS_MULTITHREADED:
                 found = self.resolve_multiThreaded()
 
-            case self.params_.PROGRESS_SHOW_SAME_THREAD:
+            case progressMode.PROGRESS_SHOW_SAME_THREAD:
                 found = self.resolve_singleThreadedAndDisplay()
 
             case _:

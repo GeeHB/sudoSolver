@@ -9,6 +9,7 @@
 
 import argparse
 import sysconfig
+from enum import IntEnum
 
 import GUIStrings
 from sharedTools import colorizer as color
@@ -20,7 +21,7 @@ from sudoku import arrayComplexity
 APP_SHORT_NAME = "sudoSolver"
 APP_NAME = f"{APP_SHORT_NAME}.py"
 APP_CURRENT_VERSION = "4.1.4"
-APP_RELEASE_DATE = "01/12/2026"
+APP_RELEASE_DATE = "02/12/2026"
 APP_AUTHOR_SHORT = "GeeHB"
 APP_AUTHOR = f"{APP_AUTHOR_SHORT} (j.henrybarnaudiere@gmail.com)"
 
@@ -29,17 +30,20 @@ APP_AUTHOR = f"{APP_AUTHOR_SHORT} (j.henrybarnaudiere@gmail.com)"
 PYTHON_VER_MAJ = 3
 PYTHON_VER_MIN = 10
 
+# Progression modes
+#
+class progressMode(IntEnum):
+    PROGRESS_NONE = 0  # Don't show progession
+    PROGRESS_SLOW = 1  # Singlethreaded mode
+    PROGRESS_SHOW_SAME_THREAD = PROGRESS_SLOW
+    PROGRESS_SPEED = 2  # Use a distinct thread for displaying sudokus
+    PROGRESS_MULTITHREADED = PROGRESS_SPEED
+
 #
 #
 #   options object : command-line parsing and parameters management
 #
 class options:
-    # Progression modes
-    PROGRESS_NONE:int = 0  # Don't show progession
-    PROGRESS_SLOW:int = 1  # Singlethreaded mode
-    PROGRESS_SHOW_SAME_THREAD:int = PROGRESS_SLOW
-    PROGRESS_SPEED:int = 2  # Use a distinct thread for displaying sudokus
-    PROGRESS_MULTITHREADED:int = PROGRESS_SPEED
 
     # Exec modes
     EXEC_NONE:int = statusbits.STATUS_NONE
@@ -62,7 +66,7 @@ class options:
         self.color_:color.colorizer = color.colorizer(True, False)
         self.fileName_:str = ""
         self.folderName_:str = ""
-        self.progressMode_:int = self.PROGRESS_NONE
+        self.progressMode_:progressMode = progressMode.PROGRESS_NONE
         self.execMode_:statusbits.statusBits = statusbits.statusBits(self.EXEC_NONE)
         self.complexity_:int = arrayComplexity.Empty.value
         self.runOptions_ : statusbits.statusBits =statusbits.statusBits(self.OPTIONS_NONE)
@@ -146,7 +150,7 @@ class options:
             required=False,
             nargs=1,
             type=int,
-            choices=range(self.PROGRESS_NONE, self.PROGRESS_SPEED + 1),
+            choices=range(progressMode.PROGRESS_NONE, progressMode.PROGRESS_SPEED + 1),
         )
 
         # Mutually exclusive actions
@@ -251,16 +255,16 @@ class options:
 
         # Display sudoku during the search process ?
         display = args.details[0] if args.details is not None else 0
-        if display == self.PROGRESS_MULTITHREADED:
-            self.progressMode_ = self.PROGRESS_MULTITHREADED
+        if display == progressMode.PROGRESS_MULTITHREADED:
+            self.progressMode_ = progressMode.PROGRESS_MULTITHREADED
 
             # Check if macOS
             if -1 != sysconfig.get_platform().find("macos"):
                 print("No multi-threading on macos")
-                self.progressMode_ = self.PROGRESS_SHOW_SAME_THREAD
+                self.progressMode_ = progressMode.PROGRESS_SHOW_SAME_THREAD
         else:
             self.progressMode_ = (
-                self.PROGRESS_SHOW_SAME_THREAD if display == 1 else self.PROGRESS_NONE
+                progressMode.PROGRESS_SHOW_SAME_THREAD if display == 1 else progressMode.PROGRESS_NONE
             )
 
         # Export solution => solverMode should be activated

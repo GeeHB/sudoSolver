@@ -377,7 +377,8 @@ class sudoku(threading.Thread):
                         file.write(line)
 
                 # File content
-                pt = pointer(game=False)
+                pt:pointer = pointer(game=False)
+                #status:int = 0
                 for lIndex in range(LINE_COUNT):
                     line = ""
                     for _ in range(ROW_COUNT):
@@ -386,7 +387,8 @@ class sudoku(threading.Thread):
                         if saveStatus:
                             # val = value, status, hyp. colour, solution
                             line += f"{0 if el.isEmpty() else el.num}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
-                            line += f"{el.status_.value_}{GUIStrings.FILE_TEMP_DETAILS_SEP}{el.hypothesis}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
+                            #status = el.status_.value if el.isOriginal() else (0 if el.isEmpty() else (elementStatus.STATUS_SET + elementStatus.STATUS_MODIFIED))
+                            line += f"{el.status_.value}{GUIStrings.FILE_TEMP_DETAILS_SEP}{el.hypothesis}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
                             line += f"{0 if el.solution_ is None else el.solution_}"
                         else :
                             line += str(el.num if el.isOriginal() else 0)

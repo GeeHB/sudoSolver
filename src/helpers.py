@@ -19,6 +19,7 @@ class visualHelp(IntEnum):
     SHOW_MATRIX = 1
     SHOW_COLS_AND_LINES = 2
     HIGHLIGHT_VALUE = 4
+    AUTO_COMPLETE = 8       # Find obvious values
 
 # helpers :  handle all help available to the player
 #
@@ -57,5 +58,13 @@ class helpers:
     @highLightValue.setter
     def highLightValue(self, value:bool):
         self.status_.set(visualHelp.HIGHLIGHT_VALUE, value)
+
+    # Autocomplete the grid with obvious values
+    @property
+    def autoComplete(self)->bool:
+        return self.status_.isSet(visualHelp.AUTO_COMPLETE)
+    @autoComplete.setter
+    def autoComplete(self, value:bool):
+        self.status_.set(visualHelp.AUTO_COMPLETE, value)
 
 # EOF
