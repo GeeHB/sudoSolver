@@ -277,7 +277,7 @@ class options:
             or self.execMode_.isSet(self.EXEC_SOLVE)
             or self.browseFolder
         )
-        if not ret:
+        if not ret and not self.wxGUI:
             parser.print_help()
             return False
 
