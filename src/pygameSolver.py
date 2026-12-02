@@ -20,6 +20,7 @@ except ModuleNotFoundError:
 import pygame.event
 
 import GUIConsts
+import GUIStrings
 import GUITheme
 import solver
 from element import element
@@ -27,7 +28,6 @@ from options import (
     APP_AUTHOR_SHORT,
     APP_NAME,
     APP_SHORT_NAME,
-    FILE_EXPORT_EXTENSION,
     options,
 )
 from ownExceptions import sudokuError
@@ -81,7 +81,6 @@ class pygameSolverApp(solver.solverApp):
 
         pygame.display.quit()
         pygame.quit()
-
 
 #
 # textSurface - "subsurface" containig a single line of text
@@ -270,7 +269,7 @@ class pygameSolver(solver.solver):
         self._theme_changeByName(GUITheme.DEF_THEME_NAME)
         self._draw_fontSize2PixelSize()
 
-        self.mode_.assign(self.MODE_EDIT + self.MODE_BROWSEFOLDER)
+        self.mode_.assign(self.MODE_EDIT | self.MODE_BROWSEFOLDER)
 
         # PYGame init. is ok
         self.initialized = True
@@ -306,7 +305,7 @@ class pygameSolver(solver.solver):
                 if 0 == len(self.params_.fileName_):
                     return
             else:
-                self.sudoku_.load(
+                self.sudoku_.file_load(
                     self.params_.fileName_, not self.params_.execMode_.isSet(options.EXEC_EDIT)
                 )
 
@@ -328,7 +327,7 @@ class pygameSolver(solver.solver):
                     self._waitForEvent(allEvents=False)
 
                 # Obvious values first ...
-                if self.params_.obviousValues and self.findObviousValues():
+                if self.params_.obviousValues and self.obvious_findValues():
                         self._displayText(
                             f"Found {self.stats_.obvValues_!r} obvious values", False
                         )
@@ -356,9 +355,9 @@ class pygameSolver(solver.solver):
                     )
                     comments.append(" ")
 
-                    if self.sudoku_.save(addExtent=FILE_EXPORT_EXTENSION, fileComments = comments) is not None:
+                    if self.sudoku_.file_save(addExtent=GUIStrings.FILE_EXPORT_EXTENSION, fileComments = comments) is not None:
                         print(
-                            f"Solution successfully saved in {self.params_.fileName_}{FILE_EXPORT_EXTENSION}"
+                            f"Solution successfully saved in {self.params_.fileName_}{GUIStrings.FILE_EXPORT_EXTENSION}"
                         )
 
                 self.end()
@@ -481,7 +480,7 @@ class pygameSolver(solver.solver):
     # Draw/erase a single element and its background
     #
     @override
-    def _draw_singleElement(self, row:int, line:int, value:int | None, bkColourID:int, txtColourID:int, hypColourID:int):
+    def _draw_singleElement(self, row:int, line:int, value:int | None, bkColourID:int, txtColourID:int, hypColID:int):
         # too small to be drawn ?
         if self.win_ is None or 0 == self.extSquareWidth_ :
             return
@@ -734,7 +733,7 @@ class pygameSolver(solver.solver):
         # No solution files in the list !
         for file in files:
             _, fileExt = os.path.splitext(file)
-            if FILE_EXPORT_EXTENSION == fileExt:
+            if GUIStrings.FILE_EXPORT_EXTENSION == fileExt:
                 # remove the file from the list
                 files.remove(file)
 
@@ -755,7 +754,7 @@ class pygameSolver(solver.solver):
                 self.edition_.currentPos_,
             )
 
-            self.edition_.move()
+            self.edition_.validate()
 
             # Wait for an event
             event = self._pollEvent()
@@ -801,15 +800,15 @@ class pygameSolver(solver.solver):
 
         escaped = self.edition_.status_.isSet(solver.editStatus.EDIT_ESCAPE)
         if not escaped:
-            index:int = self.edition_.currentPos_.index()
+            index:int = self.edition_.currentPos_.index
             currentElement: element = self.sudoku_[index]
             value : int | None = currentElement.num
             if value is not None:
                 bk, txt = self._theme_getElementColours(index, False)
                 self._draw_startUp()
                 self._draw_singleElement(
-                    self.edition_.currentPos_.row(),
-                    self.edition_.currentPos_.line(),
+                    self.edition_.currentPos_.row,
+                    self.edition_.currentPos_.line,
                     value,bk, txt,
                     currentElement.hypothesis,
                     )
@@ -818,7 +817,7 @@ class pygameSolver(solver.solver):
         # Saves changes or exit
         return (
             escaped,
-            ((self.sudoku_.save() is not None) if self.edition_.status_.isSet(solver.editStatus.EDIT_MODIFIED) else True)
+            ((self.sudoku_.file_save() is not None) if self.edition_.status_.isSet(solver.editStatus.EDIT_MODIFIED) else True)
             if not escaped
             else False,
         )

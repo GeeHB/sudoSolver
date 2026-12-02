@@ -6,3 +6,5 @@ venv/
 *.pyc
 sudokus/
 tests/
+.sudoku_temp.txt
+.sudoku_params.json

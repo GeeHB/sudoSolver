@@ -11,15 +11,17 @@ import argparse
 import sysconfig
 from enum import IntEnum
 
+import GUIStrings
 from sharedTools import colorizer as color
 from sharedTools import statusbits
+from sudoku import arrayComplexity
 
 # App informations
 #
 APP_SHORT_NAME = "sudoSolver"
 APP_NAME = f"{APP_SHORT_NAME}.py"
-APP_CURRENT_VERSION = "4.1.3"
-APP_RELEASE_DATE = "12/11/2026"
+APP_CURRENT_VERSION = "4.1.4"
+APP_RELEASE_DATE = "02/12/2026"
 APP_AUTHOR_SHORT = "GeeHB"
 APP_AUTHOR = f"{APP_AUTHOR_SHORT} (j.henrybarnaudiere@gmail.com)"
 
@@ -28,81 +30,20 @@ APP_AUTHOR = f"{APP_AUTHOR_SHORT} (j.henrybarnaudiere@gmail.com)"
 PYTHON_VER_MAJ = 3
 PYTHON_VER_MIN = 10
 
+# Progression modes
 #
-# Command line options
-#
-
-ARG_BROWSE_S = "-b"  # Browse a folder
-ARG_BROWSE = "--browse"
-COMMENT_BROWSE = "Browse the {FOLDER} folder and display contained sudokus"
-
-ARG_EDIT_S = "-e"  # Edit (and modify or create) a sudoku
-ARG_EDIT = "--edit"
-COMMENT_EDIT = "Edit or create the {FILE} file"
-
-ARG_SOLVE_S = "-s"  # Search a solution for the sudoku
-ARG_SOLVE = "--solve"
-COMMENT_SOLVE = "Solve (find a solution) for the sudoku saved in {FILE} file"
-
-ARG_BROWSE_AND_SOLVE_S = "-bs"
-ARG_BROWSE_AND_SOLVE = "--browseSolve"
-COMMENT_BROWSE_AND_SOLVE = "Browse the {FOLDER} folder and solve the choosen sudoku"
-
-ARG_EDIT_AND_SOLVE_S = "-es"
-ARG_EDIT_AND_SOLVE = "--editSolve"
-COMMENT_EDIT_AND_SOLVE = "Edit and solve the sudoku in the {FILE} file"
-
-ARG_SEARCH_OBVIOUS_S = "-o"  # Search for obvious values
-ARG_SEARCH_OBVIOUS = "--obvious"
-COMMENT_SEARCH_OBVIOUS = "Search obvious vals before brute-force solution searching"
-
-ARG_SAVE_SOLUTION_S = "-x"  # Save / export the solution
-ARG_SAVE_SOLUTION = "--export"
-COMMENT_SAVE_SOLUTION = "Save the solution of the sudoku"
-
-# Show sudoku during the search process
-ARG_DETAILS_S = "-d"  # Draw details
-ARG_DETAILS = "--details"
-COMMENT_DETAILS = "Show sudokus during the resolution process"
-
-# Use wxPython library as GUI
-ARG_WX_S = "-wx"
-ARG_WX = "--wxPython"
-COMMENT_WX = "Use wkPython for drawings and GUI"
+class progressMode(IntEnum):
+    PROGRESS_NONE = 0  # Don't show progession
+    PROGRESS_SLOW = 1  # Singlethreaded mode
+    PROGRESS_SHOW_SAME_THREAD = PROGRESS_SLOW
+    PROGRESS_SPEED = 2  # Use a distinct thread for displaying sudokus
+    PROGRESS_MULTITHREADED = PROGRESS_SPEED
 
 #
-#  Files & folders
-#
-
-FOLDER_SUDOKUS = "../sudokus"
-FOLDER_ASSETS = "../assets"
-
-# File management
-#
-FILE_VALUE_SEPARATOR:str = ","  # Value separator in files
-FILE_COMMENTS:str = "#"  # Comment lines start with
-FILE_EXTENSION:str = ".txt"
-FILE_EXPORT_EXTENSION:str = ".solution"  # A solution sudoku file
-
-#
-# Array complexity - ie. count of filled elements
-#
-class arrayComplexity(IntEnum):
-    Empty = 0
-    Easy = 30
-    Medium = 23
-    Hard = 15
-
 #
 #   options object : command-line parsing and parameters management
 #
 class options:
-    # Progression modes
-    PROGRESS_NONE:int = 0  # Don't show progession
-    PROGRESS_SLOW:int = 1  # Singlethreaded mode
-    PROGRESS_SHOW_SAME_THREAD:int = PROGRESS_SLOW
-    PROGRESS_SPEED:int = 2  # Use a distinct thread for displaying sudokus
-    PROGRESS_MULTITHREADED:int = PROGRESS_SPEED
 
     # Exec modes
     EXEC_NONE:int = statusbits.STATUS_NONE
@@ -125,7 +66,7 @@ class options:
         self.color_:color.colorizer = color.colorizer(True, False)
         self.fileName_:str = ""
         self.folderName_:str = ""
-        self.progressMode_:int = self.PROGRESS_NONE
+        self.progressMode_:progressMode = progressMode.PROGRESS_NONE
         self.execMode_:statusbits.statusBits = statusbits.statusBits(self.EXEC_NONE)
         self.complexity_:int = arrayComplexity.Empty.value
         self.runOptions_ : statusbits.statusBits =statusbits.statusBits(self.OPTIONS_NONE)
@@ -169,7 +110,6 @@ class options:
     def browseFolder(self, newVal : bool):
         self.runOptions_.set(self.OPTIONS_BROWSE_FOLDER, newVal)
 
-
     # Browse the command line
     #   returns True when ok
     def parse(self):
@@ -177,40 +117,40 @@ class options:
 
         # Use wxPython library ?
         _ = parser.add_argument(
-            ARG_WX_S,
-            ARG_WX,
+            GUIStrings.ARG_WX_S,
+            GUIStrings.ARG_WX,
             action="store_true",
-            help=COMMENT_WX,
+            help=GUIStrings.COMMENT_WX,
             required=False,
         )
 
         # Export the solution ?
         _ = parser.add_argument(
-            ARG_SAVE_SOLUTION_S,
-            ARG_SAVE_SOLUTION,
+            GUIStrings.ARG_SAVE_SOLUTION_S,
+            GUIStrings.ARG_SAVE_SOLUTION,
             action="store_true",
-            help=COMMENT_SAVE_SOLUTION,
+            help=GUIStrings.COMMENT_SAVE_SOLUTION,
             required=False,
         )
 
         # Search obvious values ?
         _ = parser.add_argument(
-            ARG_SEARCH_OBVIOUS_S,
-            ARG_SEARCH_OBVIOUS,
+            GUIStrings.ARG_SEARCH_OBVIOUS_S,
+            GUIStrings.ARG_SEARCH_OBVIOUS,
             action="store_true",
-            help=COMMENT_SEARCH_OBVIOUS,
+            help=GUIStrings.COMMENT_SEARCH_OBVIOUS,
             required=False,
         )
 
         # display progression?
         _ = parser.add_argument(
-            ARG_DETAILS_S,
-            ARG_DETAILS,
-            help=COMMENT_DETAILS,
+            GUIStrings.ARG_DETAILS_S,
+            GUIStrings.ARG_DETAILS,
+            help=GUIStrings.COMMENT_DETAILS,
             required=False,
             nargs=1,
             type=int,
-            choices=range(self.PROGRESS_NONE, self.PROGRESS_SPEED + 1),
+            choices=range(progressMode.PROGRESS_NONE, progressMode.PROGRESS_SPEED + 1),
         )
 
         # Mutually exclusive actions
@@ -219,9 +159,9 @@ class options:
 
         # Browse folder
         _ = action.add_argument(
-            ARG_BROWSE_S,
-            ARG_BROWSE,
-            help=COMMENT_BROWSE,
+            GUIStrings.ARG_BROWSE_S,
+            GUIStrings.ARG_BROWSE,
+            help=GUIStrings.COMMENT_BROWSE,
             metavar="FOLDER",
             required=False,
             nargs=1,
@@ -229,9 +169,9 @@ class options:
 
         # Edition file
         _ = action.add_argument(
-            ARG_EDIT_S,
-            ARG_EDIT,
-            help=COMMENT_EDIT,
+            GUIStrings.ARG_EDIT_S,
+            GUIStrings.ARG_EDIT,
+            help=GUIStrings.COMMENT_EDIT,
             metavar="FILE",
             required=False,
             nargs=1,
@@ -239,9 +179,9 @@ class options:
 
         # Solve file
         _ = action.add_argument(
-            ARG_SOLVE_S,
-            ARG_SOLVE,
-            help=COMMENT_SOLVE,
+            GUIStrings.ARG_SOLVE_S,
+            GUIStrings.ARG_SOLVE,
+            help=GUIStrings.COMMENT_SOLVE,
             metavar="FILE",
             required=False,
             nargs=1,
@@ -249,9 +189,9 @@ class options:
 
         # Browse folder and edit selected file
         _ = action.add_argument(
-            ARG_BROWSE_AND_SOLVE_S,
-            ARG_BROWSE_AND_SOLVE,
-            help=COMMENT_BROWSE_AND_SOLVE,
+            GUIStrings.ARG_BROWSE_AND_SOLVE_S,
+            GUIStrings.ARG_BROWSE_AND_SOLVE,
+            help=GUIStrings.COMMENT_BROWSE_AND_SOLVE,
             metavar="FOLDER",
             required=False,
             nargs=1,
@@ -259,9 +199,9 @@ class options:
 
         # Edit and solve file
         _ = action.add_argument(
-            ARG_EDIT_AND_SOLVE_S,
-            ARG_EDIT_AND_SOLVE,
-            help=COMMENT_EDIT_AND_SOLVE,
+            GUIStrings.ARG_EDIT_AND_SOLVE_S,
+            GUIStrings.ARG_EDIT_AND_SOLVE,
+            help=GUIStrings.COMMENT_EDIT_AND_SOLVE,
             metavar="FILE",
             required=False,
             nargs=1,
@@ -313,34 +253,18 @@ class options:
         if args.editSolve is not None:
             self.execMode_.set(self.EXEC_SOLVE)
 
-        # Generate a new sudoku ?
-        # if True == self.editMode_ :
-        """
-        if self.execMode_.isSet(self.EXEC_EDIT) and args.new is not None:
-            mode : str = args.new[0]
-            match mode:
-                case arrayComplexity.Medium.name:
-                    self.complexity_ = arrayComplexity.Medium.value
-                case arrayComplexity.Hard.name:
-                    self.complexity_ = arrayComplexity.Hard.value
-                case arrayComplexity.Easy.name:
-                    self.complexity_ = arrayComplexity.Easy.value
-                case _:
-                    self.complexity_ = arrayComplexity.Easy.value
-        """
-
         # Display sudoku during the search process ?
         display = args.details[0] if args.details is not None else 0
-        if display == self.PROGRESS_MULTITHREADED:
-            self.progressMode_ = self.PROGRESS_MULTITHREADED
+        if display == progressMode.PROGRESS_MULTITHREADED:
+            self.progressMode_ = progressMode.PROGRESS_MULTITHREADED
 
             # Check if macOS
             if -1 != sysconfig.get_platform().find("macos"):
                 print("No multi-threading on macos")
-                self.progressMode_ = self.PROGRESS_SHOW_SAME_THREAD
+                self.progressMode_ = progressMode.PROGRESS_SHOW_SAME_THREAD
         else:
             self.progressMode_ = (
-                self.PROGRESS_SHOW_SAME_THREAD if display == 1 else self.PROGRESS_NONE
+                progressMode.PROGRESS_SHOW_SAME_THREAD if display == 1 else progressMode.PROGRESS_NONE
             )
 
         # Export solution => solverMode should be activated
@@ -353,7 +277,7 @@ class options:
             or self.execMode_.isSet(self.EXEC_SOLVE)
             or self.browseFolder
         )
-        if not ret:
+        if not ret and not self.wxGUI:
             parser.print_help()
             return False
 
@@ -376,9 +300,9 @@ class stats:
 
     def clear(self,clearObvious: bool= True) -> None:
         if clearObvious:
-            self.obvValues_ : int = 0          # Count of obvious values found
-            self.obvDuration_ : float = 0.0      # Duration in sec. of obvious-values search process
-        self.bruteDuration_ : float = 0.0    # Duration in sec. of brute-force search process
-        self.bruteAttempts_ : int  = 0     # Brute-force attempts counter
+            self.obvValues_:int = 0          # Count of obvious values found
+            self.obvDuration_:float = 0.0      # Duration in sec. of obvious-values search process
+        self.bruteDuration_:float = 0.0    # Duration in sec. of brute-force search process
+        self.bruteAttempts_:int  = 0     # Brute-force attempts counter
 
 # EOF

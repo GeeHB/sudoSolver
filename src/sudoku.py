@@ -13,14 +13,11 @@ import os
 import pathlib
 import random
 import threading
+from enum import IntEnum
 from typing import override
 
+import GUIStrings
 from element import element, elementStatus, hypColourID
-from options import (
-    FILE_COMMENTS,
-    FILE_VALUE_SEPARATOR,
-    arrayComplexity,
-)
 from ownExceptions import reachedEndOfList, sudokuError
 from pointer import (
     ARRAY_SIZE,
@@ -34,6 +31,14 @@ from pointer import (
 from tinySquare import tinySquare
 
 
+# Array complexity - ie. count of filled elements
+#
+class arrayComplexity(IntEnum):
+    Empty = 0
+    Easy = 32
+    Medium = 26
+    Hard = 17
+
 #   sudoku : A sudoku array
 #
 class sudoku(threading.Thread):
@@ -44,21 +49,15 @@ class sudoku(threading.Thread):
         self.start_:float = 0.0  # Resolution start-time
         self.elements_:list[element] = []
         self.nonEmptyCount_:int = 0
-        self.complexity_:int = arrayComplexity.Empty.value
+        self.complexity_:arrayComplexity = arrayComplexity.Empty
         self.found_:bool = False
         random.seed()
 
     def isOk(self)->bool:
         return (len(self.elements_) == ARRAY_SIZE)
 
-    #
-    # count of non empty elements
-    #
-
-    @property
-    def nonEmpty(self)->int:
-        return self.nonEmptyCount_
-    def finished(self):
+    # Is array complete ?
+    def completed(self):
         return (self.nonEmptyCount_ == ARRAY_SIZE)
 
     # Complexity (for new arrays created from scratch)
@@ -66,9 +65,9 @@ class sudoku(threading.Thread):
     def complexity(self)->int:
         return self.complexity_
     @complexity.setter
-    def complexity(self, newVal : int | None):
+    def complexity(self, newVal:int | None):
         if newVal is not None:
-            self.complexity_ = newVal
+            self.complexity_ = arrayComplexity(newVal)
 
     # Found a solution ?
     @property
@@ -77,6 +76,18 @@ class sudoku(threading.Thread):
     @found.setter
     def found(self, newVal : bool):
         self.found_ = newVal
+
+    def hasASolution(self):
+        self.found = False
+        if not self.isOk():
+            return False
+
+        for elmnt in self.elements_:
+            if not elmnt.hasASolution():
+                return False
+
+        self.found = True   # !!!
+        return True
 
     # # attempts
     @property
@@ -94,22 +105,6 @@ class sudoku(threading.Thread):
     def filename(self, newVal : str):
         self.fileName_ = newVal
 
-    # Convert current array to a printable string
-    #
-    @override
-    def __str__(self)->str:
-        output : str = ""
-        if self.isOk() :
-            position:pointer = pointer(game=False)
-            for _ in range(LINE_COUNT):
-                output += "\n"
-                for _ in range(ROW_COUNT):
-                    currentElement = self.elements_[position.index]
-                    output += f" {"-" if currentElement.isEmpty() else str(currentElement.num)} "
-                    position += 1
-            output += "\n"
-        return output
-
     # Create an empty array or clear currrent one
     #
     def empty(self):
@@ -121,9 +116,9 @@ class sudoku(threading.Thread):
                 self.elements_.append(element())    # create an empty array
         self.nonEmptyCount_ = 0
 
-    # Is the array fully empty ?
+    # Is the array empty ?
     #
-    def isEmpty(self) -> bool:
+    def isEmpty(self)->bool:
         if self.isOk():
             for index in range(ARRAY_SIZE):
                 if not self[index].isEmpty():
@@ -132,42 +127,27 @@ class sudoku(threading.Thread):
         self.nonEmptyCount_ = 0;
         return True  # yes (empty or not initialized)
 
-    # Has the sudoku been modified ?
-    #   ie. at least one element is not original
-    #
-    def isModified(self) -> bool:
-        if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if self[index].isChangeable(False):
-                    return True
-
-        return False
-
     # Turn all array's elements to 'original'
     #
-    # @return : at least one element's status has changed ?
-    def setOriginal(self)->bool:
-        done:bool = False
-        if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if not self[index].isChangeable(False):   # don't take into account empty elements !
-                    self.elements_[index].setOriginal()
-                    done = True
-        return done
-
-    # Count of non-empty elements ?
+    # @return : count of element's which status has changed
     #
-    def nonEmptyItems(self) -> int:
-        self.nonEmptyCount_ = ARRAY_SIZE;
+    def setOriginal(self)->int:
+        count:int = 0
         if self.isOk():
             for index in range(ARRAY_SIZE):
-                if self.elements_[index].isEmpty():
-                    self.nonEmptyCount_-=1
-        return self.nonEmptyCount_
+                if not self[index].isOriginal():   # don't take into account empty elements !
+                    self.elements_[index].setOriginal()
+                    count+=1
+        return count
 
     # Clear (empty) an element
-    #   returns the previous value
-    def clearAt(self, index:int, deep : bool)->int:
+    #
+    #   index : element's index
+    #   deep : if True solution if any is cleared
+    #
+    #   @return : Previous value
+    #
+    def clearAt(self, index:int, deep:bool)->int:
         if index>=0 and index < ARRAY_SIZE:
             pValue: int = self[index].empty(deep)
             if pValue > 0:
@@ -176,40 +156,41 @@ class sudoku(threading.Thread):
 
         raise IndexError
 
-    # Is the array full
+    # Count of non empty elements
     #
-    def isFull(self)->bool:
-        return (self.nonEmptyCount_ == ARRAY_SIZE)
+    @property
+    def nonEmpty(self)->int:
+        return self.nonEmptyCount_
 
-    # Return to the "original" state
-    #
-    def revert(self):
-        for index in range(ARRAY_SIZE):
-            if not self.elements_[index].isOriginal():
-                self.elements_[index].empty(deep = False)
-
-    # End of showing error(s)
-    #
-    def error_end(self):
-        for index in range(len(self.elements_)):    # sudoku can be empty !
-            if self.elements_[index].error:
-                self.elements_[index].error = False
+    def nonEmptyItems(self) -> int:
+        self.nonEmptyCount_ = ARRAY_SIZE;
+        if self.isOk():
+            for index in range(ARRAY_SIZE):
+                if self.elements_[index].isEmpty():
+                    self.nonEmptyCount_-=1
+        return self.nonEmptyCount_
 
     # End of notification(s)
     #
-    def notify_end(self):
-        for index in range(len(self.elements_)):    # sudoku can be empty !
-            if self.elements_[index].notifying:
-                self.elements_[index].notifying = False
-
-    # Single value
+    #   All specific status bits will be removed, except original
     #
+    #   @return : count of modified elements
+    #
+    def notify_end(self):
+        count:int = 0
+        modified:bool = False
+        for elmnt in self.elements_:
+            if elmnt.notifying or (not elmnt.isOriginal() and not elmnt.isEmpty()):
+                modified = elmnt.modified
+                elmnt.status_.assign(elementStatus.STATUS_SET | (elementStatus.STATUS_MODIFIED if modified else 0))
+                count+=1
+        return count
 
-    # (try to) Set a value at the given position
+    # (try to) set a value at the given position
     #   this methods ensures the value is valid for the position
     #
-    def setAt(self, position : pointer, val:str, numVal:int | None = None, warn:bool=True) -> bool:
-        if len(val) > 0:
+    def setAt(self, position:pointer, val:str, numVal:int | None = None, warn:bool = True) -> bool:
+        if len(val) == 1:
             value = int(val)
         else:
             value = 0 if numVal is None else numVal
@@ -218,51 +199,49 @@ class sudoku(threading.Thread):
         if value < 0 or value > 9:
             if warn:
                 raise sudokuError(
-                    f"sudoku::setAt - Value Error : {value} is not in the valid range in ({(position.line() + 1)!r},{(position.row() + 1)!r})"
+                    f"sudoku::setAt - Value Error : {value} is not in the valid range in ({(position.line + 1)!r},{(position.row + 1)!r})"
                 )
             return False
 
-        if value > 0:
-            # Check the line
-            if False == self._check_line(position, value):
-                if warn:
-                    raise sudokuError(
-                        f"sudoku::setAt - Line value error : value {value} can't be set in ({(position.line() + 1)!r},{(position.row() + 1)!r})"
-                    )
-                return False
+        # Check the line
+        if False == self._check_line(position, value):
+            if warn:
+                raise sudokuError(
+                    f"sudoku::setAt - Line value error : value {value} can't be set in ({(position.line + 1)!r},{(position.row + 1)!r})"
+                )
+            return False
 
-            # Check the row
-            if False == self._check_row(position, value):
-                if warn:
-                    raise sudokuError(
-                        f"sudoku::setAt - Row value error : value {value} can't be set in ({(position.line() + 1)!r},{(position.row() + 1)!r})"
-                    )
-                return False
+        # Check the row
+        if False == self._check_row(position, value):
+            if warn:
+                raise sudokuError(
+                    f"sudoku::setAt - Row value error : value {value} can't be set in ({(position.line + 1)!r},{(position.row + 1)!r})"
+                )
+            return False
 
-            # Check the tiny-square
-            if False == self._check_tinySquare(position, value):
-                if warn:
-                    raise sudokuError(
-                        f"sudoku::setAt - Square value error : value {value} can't be set in ({(position.line() + 1)!r},{(position.row() + 1)!r})"
-                    )
-                return False
+        # Check the tiny-square
+        if False == self._check_tinySquare(position, value):
+            if warn:
+                raise sudokuError(
+                    f"sudoku::setAt - Square value error : value {value} can't be set in ({(position.line + 1)!r},{(position.row + 1)!r})"
+                )
+            return False
 
-            # Set the value
-            self.elements_[position.line() * ROW_COUNT + position.row()].setValue(value, elementStatus.STATUS_ORIGINAL if value else elementStatus.STATUS_EMPTY)
-            self.nonEmptyCount_+=1
-            return True
+        # Set the value
+        self.elements_[position.index].setValue(value, status = elementStatus.STATUS_ORIGINAL if value else elementStatus.STATUS_EMPTY)
+        self.nonEmptyCount_+=1
 
-        return False  # Value not set
+        return True
 
     # Modify the given element's value
     #
-    def modifyAt(self, position: pointer, value: int, status:int | None = None, hypColID:hypColourID = hypColourID.NO_HYP):
-        currentVal: int | None = self.elements_[position.index].num
+    def modifyAt(self, position:pointer, value:int, status:int | None = None, hypColID:hypColourID = hypColourID.NO_HYP):
+        currentVal:int | None = self.elements_[position.index].num
 
         if value>0 :
             self.elements_[position.index].num = value
             if status is not None:
-                self.elements_[position.index].status_.assign(status)
+                self.elements_[position.index].status_.assign(status | elementStatus.STATUS_MODIFIED)
             if hypColID != hypColourID.NO_HYP:
                 self.elements_[position.index].hypothesis = hypColID
 
@@ -280,55 +259,86 @@ class sudoku(threading.Thread):
 
     # Read a sudoku file
     #
-    def load(self, fileName : str | None, mustExist : bool, showFileName:bool = True):
+    def file_load(self, fileName:str | None, mustExist:bool, showFileName:bool = True):
         if fileName is None or 0 == len(fileName):
-            # ???
-            raise sudokuError("sudoku::load - No valid file name")
+            raise sudokuError("sudoku::file_load - No valid file name") # ???
 
         if os.path.isdir(fileName):
-            raise sudokuError(f"sudoku::load - {fileName} is not a valid file")
+            raise sudokuError(f"sudoku::file_load - {fileName} is not a valid file")
 
-        self.empty()    # The sudoku must exist and must be empty !!!
         self.filename = fileName
 
-
         # Open and read the file
-        #
+        if not self._file_load(fileName, False):
+            if True == mustExist:
+                raise sudokuError(f"sudoku::file_load - The file '{fileName}' doesn't exist")
+            else:
+                print(f"New file : '{fileName}'")
+
+    # Read a sudoku file (grid or temp)
+    #
+    def _file_load(self, fileName:str, readStatus:bool = False, fileComments:list[str] | None = None)->bool:
+        self.empty()    # start with empty sudoku
         try:
             with open(fileName) as file:
-                pt = pointer(game=False)
+                pt:pointer = pointer(game=False)
+                details:list[str] = []
+
+                if fileComments is not None:
+                    fileComments.clear()
 
                 # Read the lines
                 for line in file:
                     # Not a comment !
-                    if line[0] != FILE_COMMENTS:
-                        # remove EOL
+                    if line[0] != GUIStrings.FILE_COMMENTS:
                         if line[len(line) - 1] == "\n":
                             line = line[: len(line) - 1]
 
-                        values = line.split(FILE_VALUE_SEPARATOR)
-
+                        values = line.split(GUIStrings.FILE_VALUE_SEPARATOR)
                         if ROW_COUNT != len(values):
                             raise sudokuError(
-                                f"sudoku::load - Invalid format for line n° {(pt.line() + 1)!r} - {len(values)!r} values"
+                                f"sudoku::_file_load - Invalid format for line n° {(pt.line + 1)!r} - {len(values)!r} values"
                             )
 
                         for val in values:
-                            self.setAt(pt, val)
+                            if readStatus :
+                                details = val.split(GUIStrings.FILE_TEMP_DETAILS_SEP)
+                                if len(details) == 4 and self.setAt(pt, details[0]): # = (value, status, hyp. colour)
+                                    # val = value, status, hyp. colour, solution
+                                    elmt:element = self[pt.index]
+                                    elmt.status_.assign(int(details[1]))
+                                    elmt.hypothesis = int(details[2])
+                                    elmt.solution = int(details[3])
+                            else:
+                                self.setAt(pt, val)
 
-                            # Next value
-                            pt += 1
+                            pt+=1   # Next value
+                    else:
+                        if fileComments is not None:
+                            fileComments.append(line[1:])
         except FileNotFoundError:
-            if True == mustExist:
-                raise sudokuError(f"sudoku::load - The file '{fileName}' doesn't exist")
-            else:
-                print(f"New file : '{fileName}'")
+            return False
 
-    # Save the file
+        self.modified = False
+        self.nonEmptyItems()
+        return True
+
+    # Load a temporay file
+    #
+    def file_tempLoad(self)->str:
+        fileName:str = self._file_tempFileName()
+        comments:list[str] = []
+        if self._file_load(fileName, readStatus=True, fileComments = comments):
+            return "" if len(comments) == 0 else comments[0]
+        return ""
+
+    # Save the array in a file
+    #
+    #   Only 'original' values will be saved
     #
     #   return the name of the saved file or None if an error occured
     #
-    def save(self, addExtent:str | None = None, fileComments:list[str] | None = None, newFileName:str | None = None)->str | None:
+    def file_save(self, addExtent:str | None = None, fileComments:list[str] | None = None, newFileName:str | None = None)->str | None:
         if not self.isOk():
             return None
 
@@ -346,26 +356,44 @@ class sudoku(threading.Thread):
             if len(extension) == 0:
                 fileName += addExtent
 
+        return fileName if self._file_save(fileName, fileComments) else None
+
+    # Save the array in a file
+    #
+    #   @return : True if successfully saved
+    #
+    def _file_save(self, fileName:str, fileComments:list[str] | None = None, saveStatus:bool = False)->bool:
+        if not self.isOk() or len(fileName) == 0 :
+            return False
         try:
             with open(fileName, "w") as file:
                 # a few comments ?
                 if fileComments and len(fileComments):
                     for comment in fileComments:
-                        line = FILE_COMMENTS
+                        line = GUIStrings.FILE_COMMENTS
                         line += " "
                         line += comment
                         line += "\n"
                         file.write(line)
 
                 # File content
-                pt = pointer(game=False)
+                pt:pointer = pointer(game=False)
+                #status:int = 0
                 for lIndex in range(LINE_COUNT):
                     line = ""
                     for _ in range(ROW_COUNT):
-                        el = self.elements_[pt.index]
-                        #line += str(0 if el.isEmpty() else el.num)
-                        line += str(el.num if el.isOriginal() else 0)   # just save 'original' values
-                        line += FILE_VALUE_SEPARATOR
+                        el = self[pt.index]
+
+                        if saveStatus:
+                            # val = value, status, hyp. colour, solution
+                            line += f"{0 if el.isEmpty() else el.num}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
+                            #status = el.status_.value if el.isOriginal() else (0 if el.isEmpty() else (elementStatus.STATUS_SET + elementStatus.STATUS_MODIFIED))
+                            line += f"{el.status_.value}{GUIStrings.FILE_TEMP_DETAILS_SEP}{el.hypothesis}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
+                            line += f"{0 if el.solution_ is None else el.solution_}"
+                        else :
+                            line += str(el.num if el.isOriginal() else 0)
+
+                        line += GUIStrings.FILE_VALUE_SEPARATOR
                         pt += 1
 
                     # add separator
@@ -376,73 +404,117 @@ class sudoku(threading.Thread):
                     file.write(line)
 
             self.filename = fileName
-            return fileName
+            if not saveStatus:
+                self.modified = False
+
+            return True
         except FileNotFoundError:
             # raise sudokuError(f"io error while writing the file '{fileName}'")
-            print(f"sudoku::save - io error while writing the file '{fileName}'")
-            return None
+            print(f"sudoku::_file_save - io error while writing the file '{fileName}'")
+            return False
+
+    # Create a temporay copy of the current array
+    #
+    #  hypColours : string containing list of hyps. colours
+    #
+    def file_tempSave(self, hypColours:str|None = None)->bool:
+        comments:list[str]=[]
+        if hypColours is not None and len(hypColours)>1:
+            comments.append(hypColours)
+
+        self.notify_end()
+
+        fileName:str = self._file_tempFileName()
+        return self._file_save(fileName, fileComments=comments, saveStatus=True)
+
+    # Get the temp file name
+    #
+    def _file_tempFileName(self)->str:
+        baseDir = pathlib.Path(__file__).resolve().parent
+        fullPath = baseDir / GUIStrings.FILE_TEMP_NAME
+        return str(fullPath)
+
+
+    # Does the temp file exist ?
+    #
+    def file_tempExists(self)->bool:
+        filePath:pathlib.Path = pathlib.Path(self._file_tempFileName())
+        return filePath.exists()
+
+    # Remode the temp file
+    #
+    def file_tempRemove(self):
+        filePath:pathlib.Path = pathlib.Path(self._file_tempFileName())
+        filePath.unlink(missing_ok=True)
+
+    #
+    # Changes
+    #
+
+    @property
+    def modified(self)->bool:
+        if self.isOk():
+            for elmt in self.elements_:
+                if elmt.modified:
+                    return True         # one is enough !!!
+        return False
+
+    @modified.setter
+    def modified(self, set:bool):
+        if self.isOk() and not set:     # cleat the status bit in every elements
+            for elmt in self.elements_:
+                elmt.modified = False
 
     #
     # Array
     #
 
-    # Get the list of possible values at a given position
-    #
-    def getAllowedValues(self, position:pointer)->list[int]:
-        values : list[int] = []
-        for value in range(VALUE_MIN, VALUE_MAX+1):
-            if self.checkValue(position, value):
-                # This value can be used
-                values.append(value)
-
-        # return the list
-        return values
-
     # Create a new array
     #
-    def new(self, compl : int | None):
+    def new(self, compl:int | None):
         self.empty()
 
         if compl is None or compl == arrayComplexity.Empty.value:
-            self.complexity_ = arrayComplexity.Empty.value
-            return  # returns an empty array
+            self.complexity_ = arrayComplexity.Empty
+        else:
+            self.complexity = compl
 
-        self.complexity = compl
+            # Step 1 - Start from a complete (new) sudoku
+            try:
+                _ = self.resolve_singleThreaded()
+            except reachedEndOfList:
+                # Found a solution !!!
+                pass
 
-        # Step 1 - Start from a complete (new) sudoku
-        try:
-            _ = self.resolve_singleThreaded()
-        except reachedEndOfList:
-            # Found a solution !!!
-            pass
+            # Step 2 : shuffle elements
+            self._new_shuffleValues()
 
-        # Step 2 : shuffle elements
-        self._new_shuffleValues()
+            # Step 3 : rearrange columns
+            self._new_shuffleColumns()
 
-        # Step 3 : rearrange columns
-        self._new_shuffleColumns()
+            # Step 4: rearrange rows
+            self._new_shuffleRows();
 
-        # Step 4: rearrange rows
-        self._new_shuffleRows();
+            # Step 5 : rearrange block of columns
+            self._new_shuffleColumnBlocks();
 
-        # Step 5 : rearrange block of columns
-        self._new_shuffleColumnBlocks();
+            # Step 6 : rearrange block of lines
+            self._new_shuffleRowBlocks();
 
-        # Step 6 : rearrange block of lines
-        self._new_shuffleRowBlocks();
+            # Step 7 : all elements are "original"
+            for index in range(ARRAY_SIZE):
+                self.elements_[index].setOriginal();
 
-        # Step 7 : all elements are "original"
-        for index in range(ARRAY_SIZE):
-            self.elements_[index].setOriginal();
+            # Step 8 : remove elements according to complexite
+            self._new_removeElements()
 
-        # Step 8 : remove elements according to complexite
-        self._new_removeElements()
+            # Update non-empty elements counter
+            self.nonEmptyItems()
 
-        # Update non-empty elements counter
-        self.nonEmptyItems()
+            # done
+            self.found = True
 
-        # doné
-        self.found = True
+        self.modified = False
 
     # Remove elements according to complexity
     #
@@ -567,6 +639,18 @@ class sudoku(threading.Thread):
              for rowID in range(3):
                 self._new_swapRows(fRowBlock * 3 + rowID, sRowBlock * 3 + rowID);
 
+    # Get the list of possible values at a given position
+    #
+    def getAllowedValues(self, position:pointer)->list[int]:
+        values:list[int] = []
+        for value in range(VALUE_MIN, VALUE_MAX+1):
+            if self.checkValue(position, value):
+                # This value can be used
+                values.append(value)
+
+        # return the list
+        return values
+
     # Can we put the value at the current position ?
     #
     def checkValue(self, position:pointer, value:int)->bool:
@@ -578,7 +662,7 @@ class sudoku(threading.Thread):
 
     #   => in the line ?
     def _check_line(self, position:pointer, value:int)->bool:
-        idFirst = position.line() * ROW_COUNT
+        idFirst:int = position.line * ROW_COUNT
         for tIndex in range(ROW_COUNT):
             if self.elements_[tIndex + idFirst].num == value:
                 return False
@@ -586,7 +670,7 @@ class sudoku(threading.Thread):
 
     #  => in the row ?
     def _check_row(self, position:pointer, value:int)->bool:
-        idFirst = position.row()
+        idFirst:int = position.row
         for tIndex in range(LINE_COUNT):
             if self.elements_[tIndex * ROW_COUNT + idFirst].num == value:
                 return False
@@ -596,7 +680,7 @@ class sudoku(threading.Thread):
     #  => in the tiny-square ?
     def _check_tinySquare(self, position:pointer, value:int)->bool:
         # Search in my tiny-square
-        mySquare : tinySquare = tinySquare(position.squareID())
+        mySquare:tinySquare = tinySquare(position.squareID)
         return False == mySquare.inMe(self.elements_, value)
 
     # Accept all the modified values
@@ -604,22 +688,20 @@ class sudoku(threading.Thread):
     #   @editionMode : True if in edition or creation mode
     #
     #   In edition mode (editionMode = True) all values are 'original'
-    #   whereas in resolution mode (editionMoe = False) all tagged values
+    #   whereas in resolution mode (editionMode = False) all tagged values
     #   will have their tag removed
     #
     #  @return : count of elements concerned
     #
     def edit_acceptAll(self, editionMode:bool)->int:
+        if editionMode:
+            return self.setOriginal()
+
         count:int = 0
         for index in range(ARRAY_SIZE):
-            if editionMode:
-                if not self.elements_[index].isOriginal():
-                    self.elements_[index].setOriginal()
-                    count+=1
-            else:
-                if self.elements_[index].hypothesis != hypColourID.NO_HYP:
-                    self.elements_[index].hypothesis = hypColourID.NO_HYP
-                    count+=1
+            if self.elements_[index].hypothesis != hypColourID.NO_HYP:
+                self.elements_[index].hypothesis = hypColourID.NO_HYP
+                count+=1
         return count
 
     # Reject all the modified values
@@ -632,7 +714,7 @@ class sudoku(threading.Thread):
         count:int = 0
         for index in range(ARRAY_SIZE):
             if not self.elements_[index].isOriginal():
-                self.elements_[index].empty(True)
+                self.elements_[index].empty(False)  # keep solution if exists
                 count+=1
 
         return count
@@ -640,7 +722,7 @@ class sudoku(threading.Thread):
     # Find the next possible value for an element (greater than the current one)
     #
     def findNextValue(self, position : pointer, val : int)->int:
-        nextVal : int = position.incValue(val)
+        nextVal:int = position.incValue(val)
         while val != nextVal:
             if self.checkValue(position, nextVal):
                 return nextVal
@@ -652,7 +734,7 @@ class sudoku(threading.Thread):
     # Find the lowest possible value for an element
     #
     def findPreviousValue(self, position : pointer, val : int)->int:
-        nextVal : int = position.decValue(val)
+        nextVal:int = position.decValue(val)
         while val != nextVal:
             if self.checkValue(position, nextVal):
                 # found it
@@ -676,11 +758,15 @@ class sudoku(threading.Thread):
         count:int = ARRAY_SIZE - self.nonEmptyItems()
         if count>0:
             id = 1 if count == 1 else random.randint(0, count-1) + 1
-            index=-1
-            while id>0 :
+            index = -1
+            while id > 0 :
                 index+=1
-                if self.elements_[index].isEmpty():
+                if self[index].isEmpty():
                     id-=1
+            self.nonEmptyCount_+=1
+
+        if index != -1 :
+            self[index].revealSolution()
         return index
 
     # Get an error in the current array
@@ -689,7 +775,7 @@ class sudoku(threading.Thread):
     #
     def help_singleError(self)->int:
         index:int = -1
-        count: int = self.help_errorCount()
+        count:int = self.help_errorCount()
         if count > 0:
             id = 1 if count == 1 else random.randint(0, count-1) + 1
             index=-1
@@ -725,9 +811,9 @@ class sudoku(threading.Thread):
     def hyp_accept(self, colFrom:int , colTo:int)->int:
         count:int = 0
         if colFrom != colTo and colFrom != hypColourID.NO_HYP:
-            for index in range(ARRAY_SIZE):
-                if colFrom == self.elements_[index].hypothesis:
-                    self.elements_[index].hypothesis = colTo
+            for elmnt in self.elements_:
+                if colFrom == elmnt.hypothesis:
+                    elmnt.hypothesis = colTo
                     count+=1
 
         return count
@@ -744,9 +830,9 @@ class sudoku(threading.Thread):
     def hyp_reject(self, colFrom:int)->int:
         count:int = 0
         if colFrom != hypColourID.NO_HYP:
-            for index in range(ARRAY_SIZE):
-                if colFrom == self.elements_[index].hypothesis:
-                    self.elements_[index].empty(True)
+            for elmnt in self.elements_:
+                if colFrom == elmnt.hypothesis:
+                    elmnt.empty(False)  # keep soluce if any
                     count+=1
 
         return count
@@ -755,11 +841,24 @@ class sudoku(threading.Thread):
     #   Obvious values
     #
 
-    # Search and set all the possible obvious values in the sudoku
-    #   returns the # of values found (and set)
+    # Search and set an obvious value in the sudoku
     #
-    def obvious_findValues(self)->int:
+    #   @return : the id of an obvious value or -1 if none found
+    #
+    def obvious_findSingleValue(self)->int:
+        res:tuple[int,int] = self.obvious_findValues(False)
+        return -1 if res[0] != 1 else res[1]
+
+    # Search and set all the possible obvious values in the sudoku
+    #
+    #   @searchAll : True (default) if all values are to be found, False if just one
+    #
+    #   @return : the tuple (# of values found (and set), id of first found value or -1 if none)
+    #
+    def obvious_findValues(self, searchAll:bool = True)->tuple[int,int]:
         found:int = 0
+        foundPos:int = -1
+        id:int = -1
         position:pointer = pointer()
 
         for _ in range(INDEX_MAX):
@@ -770,29 +869,57 @@ class sudoku(threading.Thread):
                 if value is not None:
                     # One more obvious value !!!!
                     self.elements_[position.index].setValue(
-                        value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING
+                        value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING | elementStatus.STATUS_MODIFIED
                     )
+
+                    if -1 == id:
+                        id = position.index
+
+                    if searchAll == False:
+                        self.nonEmptyCount_+=1
+                        return (1 , position.index)      # First obvious val. found
+
                     found += 1
             else:
                 value = self.elements_[position.index].num
 
                 if value is not None :
                     # Can we put this value on another line ?
-                    found += self._obvious_setValueInLines(position, value)
+                    foundPos = self._obvious_setValueInLines(position, value)
+                    if foundPos >= 0:
+                        if -1 == id:
+                            id = foundPos
+
+                        if searchAll == False:
+                            self.nonEmptyCount_+=1
+                            return (1 , foundPos)      # First obvious val. found
+
+                        found+=1
 
                     # ... or/and put it in another col ?
-                    found += self._obvious_setValueInRows(position, value)
+                    foundPos = self._obvious_setValueInRows(position, value)
+                    if foundPos >= 0:
+                        if -1 == id:
+                            id = foundPos
+
+                        if searchAll == False:
+                            self.nonEmptyCount_+=1
+                            return (1 , foundPos)      # First obvious val. found
+
+                        found+=1
 
             # Next pos.
             position += 1
 
         # End of search loop
         self.nonEmptyCount_+=found
-        return found
+        return (found, id)
 
     # Is there an obvious value for the given position ?
     #
-    #      returns the value (if just one possible) or None
+    #  @position : position to check
+    #
+    #  @return : the value (if just one possible) or None
     #
     def _obvious_checkValue(self, position:pointer)-> int | None:
         value : int | None = None
@@ -810,23 +937,23 @@ class sudoku(threading.Thread):
 
     # Try to put the value in another line
     #
-    #   return the count (0 or 1) of value set
+    #   @return : pos. id of a value or -1 if none found
     #
     def _obvious_setValueInLines(self, position:pointer, value:int)->int:
         # "little" squares IDs for this line
-        modID:int = position.squareID() % 3
+        modID:int = position.squareID % 3
         if 0 == modID:
-            firstSquare = tinySquare(position.squareID() + 1)
-            secondSquare = tinySquare(position.squareID() + 2)
+            firstSquare = tinySquare(position.squareID + 1)
+            secondSquare = tinySquare(position.squareID + 2)
         else:
             if 1 == modID:
                 # centered
-                firstSquare = tinySquare(position.squareID() - 1)
-                secondSquare = tinySquare(position.squareID() + 1)
+                firstSquare = tinySquare(position.squareID - 1)
+                secondSquare = tinySquare(position.squareID + 1)
             else:
                 # on the right
-                firstSquare = tinySquare(position.squareID() - 2)
-                secondSquare = tinySquare(position.squareID() - 1)
+                firstSquare = tinySquare(position.squareID - 2)
+                secondSquare = tinySquare(position.squareID - 1)
 
         # Is the value already in theses squares ?
         firstPos:tuple[int | None ,int | None] = firstSquare.findValue(self.elements_, value)
@@ -836,7 +963,7 @@ class sudoku(threading.Thread):
         if (firstPos[0] is None and secondPos[0] is None) or (
             not firstPos[0] is None and not secondPos[0] is None
         ):
-            return 0
+            return -1
 
         # Just one square misses the value => we'll try to put this value in the correct line
         #
@@ -847,12 +974,12 @@ class sudoku(threading.Thread):
         if firstPos[0] is None:
             if secondPos[0] is not None :
                 candidateLine = (
-                    2 * (firstSquare.topLine() + 1) - secondPos[0] - position.line() + 1
+                    2 * (firstSquare.topLine() + 1) - secondPos[0] - position.line + 1
                 )
         else:
             candidate = secondSquare
             candidateLine = (
-                2 * (secondSquare.topLine() + 1) - firstPos[0] - position.line() + 1
+                2 * (secondSquare.topLine() + 1) - firstPos[0] - position.line + 1
             )
 
         # Try to put the value ...
@@ -868,7 +995,7 @@ class sudoku(threading.Thread):
                 ):
                     if None != foundPos:
                         # Already a candiate => not obvious
-                        return 0
+                        return -1
                     foundPos = copy.deepcopy(pos)  # // copy constructor
 
                 # Next row
@@ -879,39 +1006,39 @@ class sudoku(threading.Thread):
         # Did we find a position ?
         if foundPos is not None:
             # Yes !!!
-            self.elements_[foundPos.index].setValue(value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING)
-            return 1
+            self.elements_[foundPos.index].setValue(value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING  | elementStatus.STATUS_MODIFIED)
+            return foundPos.index
 
         # No ...
-        return 0
+        return -1
 
     # Try to put the value in another row
     #
-    #   return the count (0 or 1) of value set
+    #   @return : pos. id of a value or -1 if none found
     #
-    def _obvious_setValueInRows(self, position:pointer, value:int) -> int:
+    def _obvious_setValueInRows(self, position:pointer, value:int)->int:
         # "little" squares IDs for this line
-        modID:int = math.floor(position.squareID() / 3)
+        modID:int = math.floor(position.squareID / 3)
         if 0 == modID:
             # At the top pos
-            firstSquare = tinySquare(position.squareID() + tinySquare.TINY_ROW_COUNT)
-            secondSquare = tinySquare(position.squareID() + 2 * tinySquare.TINY_ROW_COUNT)
+            firstSquare = tinySquare(position.squareID + tinySquare.TINY_ROW_COUNT)
+            secondSquare = tinySquare(position.squareID + 2 * tinySquare.TINY_ROW_COUNT)
         else:
             if 1 == modID:
                 # centered
                 firstSquare = tinySquare(
-                    position.squareID() - tinySquare.TINY_ROW_COUNT
+                    position.squareID - tinySquare.TINY_ROW_COUNT
                 )
                 secondSquare = tinySquare(
-                    position.squareID() + tinySquare.TINY_ROW_COUNT
+                    position.squareID + tinySquare.TINY_ROW_COUNT
                 )
             else:
                 # on the bottom
                 firstSquare = tinySquare(
-                    position.squareID() - 2 * tinySquare.TINY_ROW_COUNT
+                    position.squareID - 2 * tinySquare.TINY_ROW_COUNT
                 )
                 secondSquare = tinySquare(
-                    position.squareID() - 1 * tinySquare.TINY_ROW_COUNT
+                    position.squareID - 1 * tinySquare.TINY_ROW_COUNT
                 )
 
         # Is the value already in theses squares ?
@@ -922,7 +1049,7 @@ class sudoku(threading.Thread):
         if (firstPos[0] is None and secondPos[0] is None) or (
             not firstPos[0] is None and not secondPos[0] is None
         ):
-            return 0
+            return -1
 
         # Just one square misses the value => we'll try to put this value in the correct line
         #
@@ -933,13 +1060,13 @@ class sudoku(threading.Thread):
         if firstPos[0] is None:
             if secondPos[1] is not None:
                 candidateRow = (
-                    2 * (firstSquare.topRow() + 1) - secondPos[1] - position.row() + 1
+                    2 * (firstSquare.topRow() + 1) - secondPos[1] - position.row + 1
                 )
         else:
             if firstPos[1] is not None:
                 candidate = secondSquare
                 candidateRow = (
-                    2 * (secondSquare.topRow() + 1) - firstPos[1] - position.row() + 1
+                    2 * (secondSquare.topRow() + 1) - firstPos[1] - position.row + 1
                 )
 
         # Try to put the value ...
@@ -955,7 +1082,7 @@ class sudoku(threading.Thread):
                 ):
                     if None != foundPos:
                         # Already a candiate => not obvious
-                        return 0
+                        return -1
 
                     foundPos = copy.deepcopy(pos)
 
@@ -967,11 +1094,11 @@ class sudoku(threading.Thread):
         # Did we find a valid position ?
         if foundPos is not None:
             # Yes !!!
-            self.elements_[foundPos.index].setValue(value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING)
-            return 1
+            self.elements_[foundPos.index].setValue(value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING  | elementStatus.STATUS_MODIFIED)
+            return foundPos.index
 
         # No ...
-        return 0
+        return -1
 
     #
     #  Resolution
@@ -1027,6 +1154,7 @@ class sudoku(threading.Thread):
         candidate:int = 0
         position:pointer = pointer(game=True)
         position = self._resolve_findFirstEmptyPos(position)
+
         self.attempts = 0
         self.found = False
 
@@ -1071,7 +1199,7 @@ class sudoku(threading.Thread):
     #   An exception reachedEndOfList is raised when the sudoku is full (the game is over and a solution has been found)
     #
     def _resolve_findFirstEmptyPos(self, start:pointer)->pointer:
-        newPos : pointer = copy.deepcopy(start)
+        newPos:pointer = copy.deepcopy(start)
         while not self.elements_[newPos.index].isEmpty():
             newPos += 1
 
@@ -1085,9 +1213,9 @@ class sudoku(threading.Thread):
     #   No solution for the sudoku
     #
     def _resolve_previousPos(self, current:pointer)->pointer:
-        newPos : pointer = copy.deepcopy(current)
+        newPos:pointer = copy.deepcopy(current)
         self.elements_[newPos.index].empty(deep = False)
-        newPos -= 1
+        newPos-=1
 
         # Don't touch "Original" nor "Obvious" values
         while not self.elements_[newPos.index].isChangeable():
@@ -1096,6 +1224,13 @@ class sudoku(threading.Thread):
         # Ok
         return newPos
 
+    # Return to the "original" state
+    #
+    def revert(self):
+        for elmt in self.elements_:
+            if not elmt.isOriginal():
+                elmt.empty(deep = False)
+                self.nonEmptyCount_-=1
     #
     # Method overloaded from threading.Thread
     #
@@ -1130,4 +1265,23 @@ class sudoku(threading.Thread):
             raise IndexError
         return self.elements_[index]
 
+    # Convert current array to a printable string
+    #
+    @override
+    def __str__(self)->str:
+        return self.toStr()
+
+    def toStr(self, showSoluce:bool = False)->str:
+        output:str = ""
+        if self.isOk() :
+            position:pointer = pointer(game=False)
+            for _ in range(LINE_COUNT):
+                output += "\n"
+                for _ in range(ROW_COUNT):
+                    currentElement = self.elements_[position.index]
+                    value = currentElement.solution if showSoluce else currentElement.num
+                    output += f" {"-" if (value is None or value == 0) else str(value)} "
+                    position += 1
+            output += "\n"
+        return output
 # EOF

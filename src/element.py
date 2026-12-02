@@ -28,10 +28,12 @@ class hypColourID(IntEnum):
 class elementStatus(IntEnum):
     STATUS_EMPTY        = 0
     STATUS_SET          = 1
-    STATUS_OBVIOUS      = 2     # An obvious value found at runtime (option -o / --obvious)
+    STATUS_OFFERED      = 2     # an 'offered' value is an help given during resolution
+    STATUS_OBVIOUS      = STATUS_OFFERED     # An obvious value found at runtime (option -o / --obvious)
     STATUS_ORIGINAL     = 4     # Can't be changed (except in edition mode)
     STATUS_NOTIFYING    = 8     # The current element is notifying the user (creation, help, obvious value, mistake, ...)
     STATUS_ERROR        = 16    # The value is invalid and the element is shown as an error
+    STATUS_MODIFIED     = 128   # The element has been modified
 
 # element - a single sudoku element
 #
@@ -41,10 +43,11 @@ class element:
         self.value_:int = 0;
         self.solution_:int | None = None
         self.hyp_:int = hypColourID.NO_HYP
+        self.status_:statusbits.statusBits = statusbits.statusBits(elementStatus.STATUS_EMPTY)
 
         if not value is None:
             self.value_ = value
-            self.status_:statusbits.statusBits = statusbits.statusBits(elementStatus.STATUS_ORIGINAL | elementStatus.STATUS_SET)
+            self.status_ = statusbits.statusBits(elementStatus.STATUS_ORIGINAL | elementStatus.STATUS_SET)
         else:
             self.status_ = statusbits.statusBits(elementStatus.STATUS_EMPTY)   # Current status
 
@@ -59,7 +62,7 @@ class element:
             out += f"\n\t- Solution : {self.solution_}"
         return out
 
-    # element's value as a property
+    # element's value
     #
     @property
     def num(self)->int | None:
@@ -71,7 +74,7 @@ class element:
         else:
             self.status_.assign(elementStatus.STATUS_EMPTY)
 
-    # element's "valid" value as a property
+    # element's "valid" value
     #
     @property
     def solution(self)->int | None:
@@ -80,11 +83,14 @@ class element:
     def solution(self, newVal : int | None):
         self.solution_ = newVal
 
+    def hasASolution(self)->bool:
+        return self.solution_ is not None and self.solution_ > 0
+
     # 'show'/set the solution for the given element
     def revealSolution(self):
         if self.solution_ is not None:
             self.value_ = self.solution_
-            self.status_.set(elementStatus.STATUS_SET | elementStatus.STATUS_NOTIFYING)
+            self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_OFFERED | elementStatus.STATUS_NOTIFYING | elementStatus.STATUS_MODIFIED)
 
     # show the element as an error
     #
@@ -110,9 +116,18 @@ class element:
     def hypothesis(self)->int:
         return self.hyp_
     @hypothesis.setter
-    def hypothesis(self, newVal : int):
+    def hypothesis(self, newVal:int):
         if newVal >= hypColourID.NO_HYP and newVal <= hypColourID.HYP_4:
             self.hyp_ = newVal
+
+    # Modified state
+    #
+    @property
+    def modified(self)->bool:
+        return self.status_.isSet(elementStatus.STATUS_MODIFIED)
+    @modified.setter
+    def modified(self, state:bool):
+        self.status_.set(elementStatus.STATUS_MODIFIED, state)
 
     # Set/modify the value
     #
@@ -169,12 +184,14 @@ class element:
     def setOriginal(self):
         self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_ORIGINAL)
         self.solution_ = self.value_
+        self.hypothesis = hypColourID.NO_HYP    # no more hyp. since the value is 'original'
 
     def isObvious(self)->bool:
         return self.status_.isSet(elementStatus.STATUS_OBVIOUS)
 
     # At least can we modifiy or set this element ?
-    def isChangeable(self, allowEmpty:bool = True)->bool:
-        return not self.status_.isSet(elementStatus.STATUS_ORIGINAL) if allowEmpty else (self.isObvious() or self.status_.value == elementStatus.STATUS_SET)
+    def isChangeable(self)->bool:
+        #return not self.status_.isSet(elementStatus.STATUS_ORIGINAL) if allowEmpty else (self.isObvious() or self.status_.isSet(elementStatus.STATUS_SET))
+        return not self.status_.isSet(elementStatus.STATUS_ORIGINAL)
 
 # EOF

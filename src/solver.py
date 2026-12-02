@@ -21,7 +21,7 @@ from element import (
     hypColourID,
 )
 from hypColours import hypColours
-from options import options, stats
+from options import options, progressMode, stats
 from ownExceptions import reachedEndOfList, sudokuError
 from pointer import (
     ARRAY_SIZE,
@@ -283,7 +283,7 @@ class solver:
         self.sudoku_.empty()
 
         try:
-            self.sudoku_.load(fileName, True, False)
+            self.sudoku_.file_load(fileName, True, False)
         except UnicodeDecodeError:
             return False
         except sudokuError as se:
@@ -305,8 +305,9 @@ class solver:
     #
     #   elements :  array of elements to draw or None.
     #               if None, current sudoku will be drawn
+    #   redrawBackground : if True the background will be enterely redrawn
     #
-    def draw(self, elements : list[element] | None = None, redrawBackground : bool = False):
+    def draw(self, elements : list[element] | None = None, redrawBackground : bool = False, idSelected:int | None = None):
         if elements is None :
             elements = self.sudoku_.elements_
 
@@ -317,11 +318,11 @@ class solver:
                 self._draw_background()
 
             position:pointer = pointer(game = False)
-
+            selID:int = -1 if idSelected is None else idSelected
             for line in range(LINE_COUNT):
                 for row in range(ROW_COUNT):
                     currentElement = elements[position.index]
-                    bk, txt = self._theme_getElementColours(position.index, False)
+                    bk, txt = self._theme_getElementColours(position.index, selID == position.index)
                     self._draw_singleElement(
                         row, line,
                         currentElement.num,
@@ -355,8 +356,8 @@ class solver:
 
         bk, txt = self._theme_getElementColours(index, selected)
         self._draw_singleElement(
-            self.edition_.currentPos_.row(),
-            self.edition_.currentPos_.line(),
+            self.edition_.currentPos_.row,
+            self.edition_.currentPos_.line,
             value,
             bk, txt,
             currentElement.hypothesis
@@ -364,7 +365,7 @@ class solver:
 
     # Draw/erase a single element and its background
     #
-    def _draw_singleElement(self, row:int, line:int, value:int | None, bkColourID:int, txtColourID:int, hypColourID:int):
+    def _draw_singleElement(self, row:int, line:int, value:int | None, bkColourID:int, txtColourID:int, hypColID:int):
         pass
 
     # Draw background, frames and borders
@@ -415,33 +416,13 @@ class solver:
     #  Other "shared" methods
     #
 
-    # Find all the obvious values
-    #
-    #   return a boolean : found value(s) ?
-    #
-    def findObviousValues(self)->bool:
-        self.stats_.clear()
-        found : int = 0
-        start : float = time.time()
-        values = 1
-        while 0 < values:
-            values = self.sudoku_.obvious_findValues()
-            found += values
-
-        if found>0:
-            self.stats_.obvValues_ = found
-            self.stats_.obvDuration_ = time.time() - start
-            return True
-
-        return False
-
     #
     # Array edition
     #
 
     # Start edition mode
     #
-    def _edit_start(self, editMode: bool, initPos:bool = True):
+    def _edit_start(self, creationMode: bool, initPos:bool = True):
         self.prevValues_.clear()        # Nothing to undo or cancel
 
     # End of edition mode
@@ -460,8 +441,8 @@ class solver:
 
             # if sel. changed, erase previously selected element
             self._draw_singleElement(
-                prevPos.row(),
-                prevPos.line(),
+                prevPos.row,
+                prevPos.line,
                 self.sudoku_.elements_[prevPos.index].num,
                 bk, txt,
                 prevElement.hypothesis
@@ -472,8 +453,8 @@ class solver:
         currentElement : element = self.sudoku_[index]
         bk, txt = self._theme_getElementColours(index, True)
         self._draw_singleElement(
-            currentPos.row(),
-            currentPos.line(),
+            currentPos.row,
+            currentPos.line,
             self.sudoku_[currentPos.index].num,
             bk, txt,
             currentElement.hypothesis
@@ -501,7 +482,7 @@ class solver:
             self.prevValues_.append(prevValue(index, self.sudoku_[index].num))
         #self.sudoku_.elements_[index].setValue(val, elementStatus.STATUS_ORIGINAL, True)
         self.sudoku_.modifyAt(pointer(index, False), value=val,
-            status=(elementStatus.STATUS_ORIGINAL if self.edition_.creating else 0) | elementStatus.STATUS_SET,
+            status=(elementStatus.STATUS_ORIGINAL if self.edition_.creating else 0) | elementStatus.STATUS_SET | elementStatus.STATUS_MODIFIED,
             hypColID=self.hypsColours_.getColIDAt(len(self.hypsColours_) - 1)
         )
         self.hypsColours_.setFirstPosition(index)
@@ -547,7 +528,7 @@ class solver:
         if self.edition_.manualSolving and not self.sudoku_[index].isChangeable():
             return False
 
-        self.sudoku_.clearAt(self.edition_.currentPos_.index, True)
+        self.sudoku_.clearAt(self.edition_.currentPos_.index, False)
         return True
 
     # Undo
@@ -595,7 +576,7 @@ class solver:
     #  Element(s)' notifications
     #
 
-    def _notify_start(self, freq:int = GUIConsts.TIMER_RATE_NOTIFYING, max:int = GUIConsts.BLINK_COUNT_NOTIFYING):
+    def _notify_start(self):
         pass
 
     def _notify_drawElements(self):
@@ -603,6 +584,33 @@ class solver:
 
     def _notify_stop(self, endApp:bool = False):
         self.sudoku_.notify_end() # remove elements status bit
+
+    # Find all the obvious values
+    #
+    #   return a boolean : found value(s) ?
+    #
+    def obvious_findValues(self)->bool:
+        self.stats_.clear()
+        found : int = 0
+        start : float = time.time()
+        values = 1
+        while 0 < values:
+            values , _ = self.sudoku_.obvious_findValues()
+            found += values
+
+        if found>0:
+            self.stats_.obvValues_ = found
+            self.stats_.obvDuration_ = time.time() - start
+            return True
+
+        return False
+
+    # Find a single obvious value
+    #
+    #   return a boolean : found a value ?
+    #
+    def obvious_findSingleValue(self)->int:
+        return self.sudoku_.obvious_findSingleValue()
 
     #
     # Resolution
@@ -612,24 +620,25 @@ class solver:
     #
     # returns found a solution ?
     def resolve(self)->bool:
-        found:bool = False
         self.stats_.clear(False)
 
         # for stats
         start : float = time.time()
+        found:bool = False
 
         # Let's go
-        match self.params_.progressMode_ :
-            case self.params_.PROGRESS_MULTITHREADED:
-                found = self._resolve_MultiThreaded()
+        match self.params_.progressMode_:
+            case progressMode.PROGRESS_MULTITHREADED:
+                found = self.resolve_multiThreaded()
 
-            case self.params_.PROGRESS_SHOW_SAME_THREAD:
-                found = self._resolve_AndDisplay()
+            case progressMode.PROGRESS_SHOW_SAME_THREAD:
+                found = self.resolve_singleThreadedAndDisplay()
 
             case _:
-                found = self._resolve_SingleThreaded()
+                found = self.resolve_singleThreaded()
 
         if found:
+            self.sudoku_.found = True
             self.stats_.bruteAttempts_ = self.sudoku_.attempts
             self.stats_.bruteDuration_ = time.time() - start
 
@@ -640,7 +649,7 @@ class solver:
     #
     #   Print stats on console (by default)
     #
-    def _resolve_showStats(self):
+    def _resolve_showStats(self, byUser:bool = False):
         print(f"\n\t- {self.filename}")
 
         # Found obvious values ?
@@ -657,7 +666,7 @@ class solver:
     # Single-threaded mode
     #
     # returns True if a solution has been founded
-    def _resolve_SingleThreaded(self)->bool:
+    def resolve_singleThreaded(self)->bool:
         try:
             self.sudoku_.resolve_singleThreaded()
         except reachedEndOfList:
@@ -670,7 +679,7 @@ class solver:
     # Single-threaded mode using a generator to display progression
     #
     # returns True if a solution has been founded
-    def _resolve_AndDisplay(self)->bool:
+    def resolve_singleThreadedAndDisplay(self)->bool:
         for _ in self.sudoku_.resolve_singleThreadGenerator() :
             self.draw()
 
@@ -679,7 +688,7 @@ class solver:
     # Multi-threaded mode
     #
     # returns True if a solution has been founded
-    def _resolve_MultiThreaded(self)->bool:
+    def resolve_multiThreaded(self)->bool:
         self.sudoku_.resolve_multiThreaded() # start resolution thread
         while self.sudoku_.is_alive():
             self.draw(redrawBackground=False)     # redraw sudoku while searching for a solution
@@ -690,42 +699,16 @@ class solver:
     # Themes
     #
 
-    # Get elements text and bk colours for edition or creation
+    # Add colour(s) to the internal list
     #
-    #  @pos : Element's position
-    #  @selected : Is element selected ?
+    #   @return : count of added colours
     #
-    #  @return : Tuple(bk Colour, txt Colour)
-    def _theme_getElementColours(self, pos:int, selected:bool = False)->tuple[int,int]:
-        position:pointer = pointer(pos)
-
-        if self.sudoku_[pos].error: # Always show as invalid value!
-            return (GUITheme.colourID.ID_ERROR_BK, GUITheme.colourID.ID_ERROR_TXT)
-
-        creating:bool = self.edition_.creating
-        solving:bool = self.edition_.manualSolving and selected
-
-        bkColour:int = GUITheme.colourID.ID_SEL_SOLVE_BK if solving else GUITheme.colourID.ID_SEL_CREATE_BK if selected else GUITheme.colourID.ID_FRAME_BK_ODD if position.squareID() % 2 else GUITheme.colourID.ID_FRAME_BK_EVEN
-
-        if creating:
-            return bkColour, GUITheme.colourID.ID_ORIGINAL_TXT   # always use "original" colour
-
-        if self.sudoku_[pos].isObvious():
-            return bkColour, GUITheme.colourID.ID_OBVIOUS_TXT
-        else:
-            if self.sudoku_[pos].isOriginal():
-                return bkColour, GUITheme.colourID.ID_ORIGINAL_TXT
-
-        return bkColour, GUITheme.colourID.ID_SEL_SOLVE_TXT if solving else GUITheme.colourID.ID_SEL_CREATE_TXT if selected else GUITheme.colourID.ID_DEFAULT_TXT
-
-    # Convert colour objects from ownColour to specific (to GUI tools)  colour format
-    #
-    def _theme_convertColours(self):
-        pass
+    def _theme_addOwnColours(self)->int:
+        return 0
 
     # Change current GUI theme
     #
-    def _theme_changeByName(self, name:str)->bool:
+    def _theme_changeByName(self, name:str, force:bool = False)->bool:
         if name not in list(GUITheme.colourThemes.keys()):
             print(f"Error - '{name}' is not a valid theme name. The theme '{GUITheme.DEF_THEME_NAME}' will be use instead")
             name = GUITheme.DEF_THEME_NAME
@@ -734,12 +717,11 @@ class solver:
             print(f"Error - The colour list for the theme '{name}' is incomplete. The theme '{GUITheme.DEF_THEME_NAME}' will be use instead")
             name = GUITheme.DEF_THEME_NAME
 
-        if name == self.theme_.name:
+        if not force and name == self.theme_.name:
             return False    # Theme has not changed
 
         # Retreive fonts informations
         self.theme_.name = name
-
         try:
             self.theme_.canvasFont_.faceName = GUITheme.colourThemes[name]["fonts"]["canvas"]["faceName"]  # pyright: ignore[reportCallIssue, reportArgumentType, reportAttributeAccessIssue]
             self.theme_.canvasFont_.size = GUITheme.colourThemes[name]["fonts"]["canvas"]["size"]  # pyright: ignore[reportCallIssue, reportArgumentType, reportAttributeAccessIssue]
@@ -757,7 +739,8 @@ class solver:
                 if isinstance(col, tuple) and len(col) == 3:
                         self.theme_.append(GUITheme.ownColour(col)) # col is a tuple !!!
 
-            self._theme_convertColours() # Convert colours
+            self._theme_addOwnColours()     # any colour to add ?
+            self._theme_convertColours()    # Convert all the colours
             return True
 
         except KeyError:
@@ -766,6 +749,38 @@ class solver:
             print(f"Error - The theme '{name}' doesn't contain enough colours.")
 
         return False
+
+    # Convert colour objects from ownColour to specific (to GUI tools)  colour format
+    #
+    def _theme_convertColours(self):
+        pass
+
+    # Get elements text and bk colours for edition or creation
+    #
+    #  @pos : Element's position
+    #  @selected : Is element selected ?
+    #
+    #  @return : Tuple(bk Colour, txt Colour)
+    def _theme_getElementColours(self, pos:int, selected:bool = False)->tuple[int,int]:
+        if self.sudoku_[pos].error: # Always show as invalid value!
+            return (GUITheme.colourID.ID_ERROR_BK, GUITheme.colourID.ID_ERROR_TXT)
+
+        creating:bool = self.edition_.creating
+        solving:bool = self.edition_.manualSolving and selected
+        position:pointer = pointer(pos)
+
+        bkColour:int = GUITheme.colourID.ID_SEL_SOLVE_BK if solving else GUITheme.colourID.ID_SEL_CREATE_BK if selected else GUITheme.colourID.ID_FRAME_BK_ODD if position.squareID % 2 else GUITheme.colourID.ID_FRAME_BK_EVEN
+
+        if creating:
+            return bkColour, GUITheme.colourID.ID_ORIGINAL_TXT   # always use "original" colour in creation mode
+
+        if self.sudoku_[pos].isObvious():
+            return bkColour, GUITheme.colourID.ID_OBVIOUS_TXT
+        else:
+            if self.sudoku_[pos].isOriginal():
+                return bkColour, GUITheme.colourID.ID_ORIGINAL_TXT
+
+        return bkColour, GUITheme.colourID.ID_SEL_SOLVE_TXT if solving else GUITheme.colourID.ID_SEL_CREATE_TXT if selected else GUITheme.colourID.ID_DEFAULT_TXT
 
     # Get font's weight from theme
     #

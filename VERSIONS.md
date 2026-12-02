@@ -19,14 +19,11 @@
    * PyGame 2.1.2
 
 #### todo
-  * Resolution
-    * first, search for a soluce (if none, error)
-    * "Found a solution" by the user
-    * show stats
-    * show progression
-
-#### Version 4.1.3
-* 12 nov. 2026
+  * Array creation : find a new algo ?
+  * Helper : auto-fill with obvious values
+    
+#### Version 4.1.4
+* 2 dec. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -35,20 +32,31 @@
     * choose hyp's colour using owner drawn combobox
     * accept hyp -> all elements 'loose' hyp. colour
     * reject hyp -> all elements are turned into empty elements
-  * Action on left muse button dblclk = edit or solve
+  * Action on left mouse button dblclk = edit or solve
   * GUITheme <- Portable themes management (fonts and colours) 
       * wxOwnCombo & wxOwnCombaData : owner-drawn combobox for tag management
       * add specific colours for edition and resolution
-  * Help matrix
-    * show (on demand) possible element's values in sided small clickable matrix
+      * dynamic colours (added to the theme)
+  * Helpers
+    * Help matrix - show (on demand) possible element's values in sided small clickable matrix
+    * Show line and col for selected item
+    * Show all items with the selected element's value
+    * Actions: 
+      * Obvious : 1 or all
+      * show an error
+      * error count
+      * offer a value
   * Add 'Display' menu
   * 'All' strings (should be) in a single file : GUIStrings.py
+  * Load and save display parameters in a json file
 * Corrections
   * Flickering effect on pygame displays
-  * Error in centering calculation
+  * BUG : Error in centering calculation
   * BUG : sudoku MUST exist before loading values from file !!!
-  * BUG : accelerators still active even if associated menu item is deastivated
+  * BUG : accelerators still active even if associated menu item are not activated
   * BUG : invalid non empty elements in the array (confusion between value 0 and STATUS_EMPTY bit) 
+  * BUG : timers still active when edit is canceled
+  * BUG : invalid non-empty element count
 
 #### Version 4.1.0
 * 16 oct. 2026
