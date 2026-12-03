@@ -1276,12 +1276,12 @@ class sudoku(threading.Thread):
         if self.isOk() :
             position:pointer = pointer(game=False)
             for _ in range(LINE_COUNT):
-                output += "\n"
+                output+="\n"
                 for _ in range(ROW_COUNT):
-                    currentElement = self.elements_[position.index]
-                    value = currentElement.solution if showSoluce else currentElement.num
-                    output += f" {"-" if (value is None or value == 0) else str(value)} "
-                    position += 1
-            output += "\n"
+                    currentElement=self.elements_[position.index]
+                    value=currentElement.solution if showSoluce else currentElement.num
+                    output+=f" {"-" if (value is None or value == 0) else str(value)} "
+                    position+=1
+            output+="\n"
         return output
 # EOF

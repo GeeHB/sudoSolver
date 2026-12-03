@@ -144,6 +144,9 @@ STR_TIP_HYP_VALIDATE:str = 'Validate current colored hyptothesis'
 STR_HYP_REJECT:str =  'Reject'
 STR_TIP_HYP_REJECT:str = 'Reject the current hyptothesis'
 
+STR_HYP_SET:str = 'Set a new hyupothesis'
+STR_HYP_CURRENT_POS:str = 'Apply to the current position ?'
+
 STR_EDIT_END:str =  STR_CREATE_DONE
 STR_TIP_EDIT_END:str = 'End and validate edition'
 

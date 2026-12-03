@@ -304,7 +304,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self.elementFont_: wx.Font
         self.directDraw_:bool = False
         self.clientSize_: wx.Size = wx.Size(0,0)
-        self.textOffsets_: list[tuple[wx.Size,wx.Size]] = []  # for text in array (0 : element size, 1 : help size)
+        self.textOffsets_:list[tuple[wx.Size,wx.Size]] = []  # for text in array (0 : element size, 1 : help size)
 
         # Helpers
         self.helpers_:helpers.helpers = helpers.helpers()
@@ -669,7 +669,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             case _:
                 pass
 
-        self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+        self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
     # Cancel
     #
@@ -832,11 +832,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Update array during edition
     #
     @override
-    def _edit_updatePos(self, prevPos:pointer | None, currentPos:pointer):
+    def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
         if self.helpers_.showColAndLine or self.helpers_.highLightValue:
             self.draw() # redraw the whole matrix
 
-        super()._edit_updatePos(prevPos, currentPos)
+        super()._edit_updatePos(currentPos, prevPos)
 
         self._draw_helpMatrix_ex()
 
@@ -1005,7 +1005,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Hypothesis and tags
     #
 
-    def _hyp_hide(self):
+    def _hyp_init(self):
+        self.hypsColours_.clear()
         self.parent_.hyp_action(wxHypAction.ACTION_LIST_CLEAR)
         self.parent_.modeChanged(wxEditionMode.MODE_NONE)
 
@@ -1021,8 +1022,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.hypsPanel_.hyp_add(colID, added)
 
             curElmnt:element = self.sudoku_[self.edition_.currentPos_.index]
-            if not curElmnt.isEmpty() and not curElmnt.isOriginal() :
-                curElmnt.hypothesis =colID   # Current element is set to the new hyp.
+            if (not curElmnt.isEmpty()
+                and not curElmnt.isOriginal()
+                and wx.MessageBox(GUIStrings.STR_HYP_CURRENT_POS, GUIStrings.STR_HYP_SET,
+                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.YES):
+                print("yes")
+                curElmnt.hypothesis = colID   # Current element is set to the new hyp.
 
             self.SetFocusIgnoringChildren()     # canvas keep keyboard focus
             return self.hypsColours_.toList()
@@ -1039,10 +1044,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             if position is not None:
                 self.edition_.moveTo(position)
-                self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+                self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
             self.parent_.hyp_onReject(self.hypsColours_.toList())
-            self.draw_update()
+
+            if self.helpers_.showColAndLine:
+                self._edit_updatePos(self.edition_.currentPos_)
+            else:
+                self.draw_update()
         return count
 
     # Update setted elements count
@@ -1057,11 +1066,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if id > 1:
             count = self.sudoku_.hyp_accept(self.hypsColours_.getColIDAt(id-1), self.hypsColours_.getColIDAt(id-2))
             self.hypsColours_.pop() # current colour merged with prev.
-
             self.parent_.hyp_onValidate(self.hypsColours_.toList())
+            self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
-            self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
-            self.draw_update()
+            if not self.helpers_.redrawAll:
+                self.draw_update()
         return count
 
     #
@@ -1205,19 +1214,19 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         # From the contextual menu ?
         if self._menu_handleContextualItems(menuId):
-            self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+            self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
             return
 
         # Other menu items
         match menuId:
             case menuConsts.ID_CREATE_EMPTY | menuConsts.ID_CREATE_EASY | menuConsts.ID_CREATE_MEDIUM | menuConsts.ID_CREATE_HARD :
-                self._hyp_hide()
+                self._hyp_init()
                 self._file_New(menuId)
             case wx.ID_OPEN:
-                self._hyp_hide()
+                self._hyp_init()
                 self._file_open()
             case wx.ID_SAVE:
-                self._hyp_hide()
+                self._hyp_init()
                 self._file_save()
 
             case menuConsts.ID_DISPLAY_CENTER:
@@ -1331,7 +1340,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 case solver.ownZone.ZONE_ARRAY:
                     self.edition_.validate()
                     if  self.edition_.currentPos_.moveTo(pos=(newPos[1], newPos[2])):   # click on the array
-                        self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+                        self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
                 case solver.ownZone.ZONE_HELP_MATRIX:
                     value:int = 1 + 3 * newPos[2] + newPos[1]   # Value in the help matrix
@@ -1395,7 +1404,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.edition_.validate()
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY and self.edition_.currentPos_.moveTo(pos=(clickPos[1], clickPos[2])):
-                self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+                self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
             if self.sudoku_[self.edition_.currentPos_.index].isChangeable():
                 # possible values

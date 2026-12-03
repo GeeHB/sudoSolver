@@ -432,7 +432,7 @@ class solver:
 
     # Update array during edition
     #
-    def _edit_updatePos(self, prevPos:pointer | None, currentPos:pointer):
+    def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
         self._draw_startUp()
 
         if prevPos is not None :

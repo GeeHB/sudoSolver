@@ -67,4 +67,9 @@ class helpers:
     def autoComplete(self, value:bool):
         self.status_.set(visualHelp.AUTO_COMPLETE, value)
 
+    # Need to refresh the whole array
+    @property
+    def redrawAll(self):
+        return self.showColAndLine or self.highLightValue
+
 # EOF
