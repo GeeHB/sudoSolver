@@ -20,10 +20,9 @@
 
 #### todo
   * Array creation : find a new algo ?
-  * Helper : auto-fill with obvious values
     
 #### Version 4.1.4
-* 2 dec. 2026
+* 3 dec. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -57,6 +56,7 @@
   * BUG : invalid non empty elements in the array (confusion between value 0 and STATUS_EMPTY bit) 
   * BUG : timers still active when edit is canceled
   * BUG : invalid non-empty element count
+  * BUG : End of Hyp. display
 
 #### Version 4.1.0
 * 16 oct. 2026

@@ -18,7 +18,6 @@ import GUITheme
 from element import (
     element,
     elementStatus,
-    hypColourID,
 )
 from hypColours import hypColours
 from options import options, progressMode, stats
@@ -216,7 +215,6 @@ class solver:
         self.prevValues_: list[prevValue] = []   # List of prev. values during edition
 
         self.hypsColours_:hypColours = hypColours()
-        self.hypsColours_.append(hypColourID.NO_HYP)  # 'empty' hyp. list for solving process
 
         # Dimensions
         self.offsets_: tuple[int,int] = (0,0)

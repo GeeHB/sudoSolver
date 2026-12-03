@@ -17,6 +17,7 @@ class hypColours:
     # Construction
     def __init__(self):
         self.datas_ : list[tuple[element.hypColourID, int | None]] = []
+        self.append(element.hypColourID.NO_HYP)
 
     # Size
     def __len__(self)->int:
@@ -39,6 +40,7 @@ class hypColours:
     # Clear the list
     def clear(self):
         self.datas_.clear()
+        self.append(element.hypColourID.NO_HYP)  # 'empty' hyp. list for solving process
 
     # Search colour by ID
     def getIndex(self, colID:int)->int:
@@ -52,6 +54,9 @@ class hypColours:
     #  @return : True if the colour has been added
     #
     def append(self, colID:element.hypColourID, pos:int | None = None)->bool:
+        if self.getIndex(colID) == -1:
+            return False
+
         size:int = len(self)
         pop:bool = False
         if size > 1 and self.datas_[size-1][1] is None:

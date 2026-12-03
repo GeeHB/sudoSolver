@@ -787,7 +787,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         else:
             self.edition_.selected = False
 
-        if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+        if self.helpers_.redrawAll:
             self.draw() # First time display without blinking !!!
 
         if not self.helpers_.showColAndLine:
@@ -1516,8 +1516,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             if GUIStrings.STR_PARAMS_CENTER in parameters :
                 self.params_.center = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_CENTER])
 
+            """
             if GUIStrings.STR_PARAMS_COMPLETE in parameters :
                 self.helpers_.autoComplete = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COMPLETE])
+            """
 
             if GUIStrings.STR_PARAMS_SHOW_MATRIX in parameters :
                 self.helpers_.showMatrix = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX])
@@ -1534,7 +1536,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         parameters[GUIStrings.STR_PARAMS_THEME] = self.theme_.name
         parameters[GUIStrings.STR_PARAMS_CENTER] = GUIStrings.STR_YES if self.params_.center else GUIStrings.STR_NO
-        parameters[GUIStrings.STR_PARAMS_COMPLETE] = GUIStrings.STR_YES if self.helpers_.autoComplete else GUIStrings.STR_NO
+        #parameters[GUIStrings.STR_PARAMS_COMPLETE] = GUIStrings.STR_YES if self.helpers_.autoComplete else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX] = GUIStrings.STR_YES if self.helpers_.showMatrix else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_COL_LINE] = GUIStrings.STR_YES if self.helpers_.showColAndLine else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_HILITE_VALUE] = GUIStrings.STR_YES if self.helpers_.highLightValue else GUIStrings.STR_NO
