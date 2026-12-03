@@ -378,7 +378,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def end(self):
         #if self.sudoku_.modified and not self.sudoku_.completed():
-        if not self.sudoku_.completed():
+        if not self.sudoku_.completed:
             self.sudoku_.file_tempSave(self.hypsColours_.toTemp())     # keep a copy of current array as a temp file
 
         self._notify_stop(True)
@@ -701,13 +701,13 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.sudoku_.nonEmptyItems()
         self.parent_.countChanged(self.sudoku_.nonEmpty)
 
-        if self.sudoku_.completed():
+        if self.sudoku_.completed:
             self._timer_start(GUIConsts.TIMER_ID_COMPLETED)
 
     # Start edition or resolution
     #
     def _edit_createOrResolve(self, create:bool, row:int | None = None, line:int | None = None):
-        if self.sudoku_.completed():
+        if self.sudoku_.completed:
             return  # nothing to do if already finished
 
         if create:
@@ -746,7 +746,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self._edit_stop()
         self._hyp_updateNonEmptyCount()
 
-        self.draw_update()
+        #self.draw_update()
 
 
     # Start edition mode
@@ -793,6 +793,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if not self.helpers_.showColAndLine:
             self._timer_start(GUIConsts.TIMER_ID_SELECTED)
 
+        if len(self.hypsColours_)>1:
+            self.parent_.hyp_action(wxHypAction.ACTION_LIST_SET, self.hypsColours_.toList())
+
         self._draw_selectionBlink()
         self._draw_helpMatrix_ex()
 
@@ -808,9 +811,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._notify_stop()
             self._timer_stop()      # Stop all timers
 
-            self.edition_.editing = False
-
-            if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+            if self.helpers_.redrawAll:
                 self.draw() # redraw the whole matrix
                 self._draw_helpMatrix_ex()
             else:
@@ -906,7 +907,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         wx.ICON_EXCLAMATION | wx.OK, self)
             return
 
-        if self.sudoku_.completed():
+        if self.sudoku_.completed:
             wx.MessageBox(GUIStrings.STR_FINISHED_ARRAY, GUIStrings.STR_SAVE,
                         wx.ICON_EXCLAMATION | wx.OK, self)
             return
@@ -1019,6 +1020,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def hyp_onComboSelect(self, colID:int)->list[hypColourID] | None:
         if colID > hypColourID.NO_HYP and -1 == self.hypsColours_.getIndex(colID):
             added:bool = self.hypsColours_.append(hypColourID(colID))
+            print(added)
             self.hypsPanel_.hyp_add(colID, added)
 
             curElmnt:element = self.sudoku_[self.edition_.currentPos_.index]
@@ -1026,7 +1028,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 and not curElmnt.isOriginal()
                 and wx.MessageBox(GUIStrings.STR_HYP_CURRENT_POS, GUIStrings.STR_HYP_SET,
                         wx.ICON_QUESTION | wx.YES_NO, self) == wx.YES):
-                print("yes")
                 curElmnt.hypothesis = colID   # Current element is set to the new hyp.
 
             self.SetFocusIgnoringChildren()     # canvas keep keyboard focus
@@ -1356,7 +1357,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Double click with left button -> start edition or resolution
     #
     def _mouse_onLButtonDblClick(self, event:wx.MouseEvent):
-        if self.sudoku_.isOk() and not self.sudoku_.completed() and not self.edition_.editing :
+        if self.sudoku_.isOk() and not self.sudoku_.completed and not self.edition_.editing :
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY:
                 dlg = wx.MessageDialog(
@@ -1607,7 +1608,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             if self.resolve():
                 self.parent_.countChanged(self.sudoku_.nonEmpty)
                 self.draw_update()
-                self._resolve_showStats()
+                self._resolve_showStats(False)
             else:
                 wx.MessageBox(GUIStrings.STR_NO_SOLUTION, APP_SHORT_NAME, wx.ICON_INFORMATION | wx.OK, self)
 

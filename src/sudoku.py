@@ -57,8 +57,13 @@ class sudoku(threading.Thread):
         return (len(self.elements_) == ARRAY_SIZE)
 
     # Is array complete ?
-    def completed(self):
+    @property
+    def completed(self)->bool:
         return (self.nonEmptyCount_ == ARRAY_SIZE)
+    @completed.setter
+    def completed(self, done:bool):
+        if done:
+            self.nonEmptyCount_ = ARRAY_SIZE
 
     # Complexity (for new arrays created from scratch)
     @property

@@ -54,8 +54,8 @@ class hypColours:
     #  @return : True if the colour has been added
     #
     def append(self, colID:element.hypColourID, pos:int | None = None)->bool:
-        if self.getIndex(colID) == -1:
-            return False
+        if self.getIndex(colID) != -1:
+            return False    # add unique values
 
         size:int = len(self)
         pop:bool = False
@@ -106,7 +106,8 @@ class hypColours:
     def toTemp(self)->str:
         out:str=""
         for col in self.datas_:
-            out+=f"({col[0]}{GUIStrings.FILE_VALUE_SEPARATOR}{GUIStrings.STR_EMPTY if col[1] is None else col[1]}){GUIStrings.FILE_TEMP_DETAILS_SEP}"
+            if col[0] !=element.hypColourID.NO_HYP and col[1] is not None:
+                out+=f"({col[0]}{GUIStrings.FILE_VALUE_SEPARATOR}{col[1]}){GUIStrings.FILE_TEMP_DETAILS_SEP}"
         size:int = len(out)
         return "" if size <= 1  else out[:size-1]
 

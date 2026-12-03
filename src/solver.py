@@ -636,7 +636,9 @@ class solver:
                 found = self.resolve_singleThreaded()
 
         if found:
-            self.sudoku_.found = True
+            self.sudoku_.found = True       # A solution exists !!!
+            self.sudoku_.completed = True   # ... and this solution is visible
+
             self.stats_.bruteAttempts_ = self.sudoku_.attempts
             self.stats_.bruteDuration_ = time.time() - start
 
