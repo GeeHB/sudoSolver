@@ -11,8 +11,8 @@ TRANSP_COLOUR = (224, 224, 224)
 
 # Positions and dimensions in pixels
 #
-SQUARE_SIDE_BASE:int    = 60
-SQUARE_SIDE:int         = 60   # Initial external size of a square element
+SQUARE_SIDE_BASE:int    = 90
+SQUARE_SIDE:int         = 90   # Initial external size of a square element
 SQUARE_MIN:int          = 10   # Minimal square size
 
 DELTA_W:int             = 10   # Offsets
