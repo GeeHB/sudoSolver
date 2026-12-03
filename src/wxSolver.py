@@ -354,10 +354,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def init_done(self):
         # a temp file ?
         if self.sudoku_.file_tempExists():
-            """
-            if wx.MessageBox(GUIStrings.STR_TEMP_EXIST, GUIStrings.STR_TEMP_FILE,
-                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.YES and self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad()):
-            """
             if self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad()):    # always load temp file
                 self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
 

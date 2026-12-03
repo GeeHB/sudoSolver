@@ -750,8 +750,8 @@ class pygameSolver(solver.solver):
         while not self.edition_.status_.isSet(solver.editStatus.EDIT_STOP):
             # if sel. changed, erase previously selected element
             self._edit_updatePos(
-                None if self.edition_.status_.isSet(solver.editStatus.EDIT_NO_REDRAW) else self.edition_.prevPos_,
                 self.edition_.currentPos_,
+                None if self.edition_.status_.isSet(solver.editStatus.EDIT_NO_REDRAW) else self.edition_.prevPos_
             )
 
             self.edition_.validate()
@@ -825,8 +825,8 @@ class pygameSolver(solver.solver):
     # Update array during edition
     #
     @override
-    def _edit_updatePos(self, prevPos:pointer | None, currentPos:pointer):
-        solver.solver._edit_updatePos(self, prevPos, currentPos)
+    def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
+        solver.solver._edit_updatePos(self, currentPos, prevPos)
 
     # Convert colour objects from ownColour to pygameColor
     #
