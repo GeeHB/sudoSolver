@@ -38,7 +38,7 @@ from pointer import (
 )
 from sharedTools import (
     statusbits,
-    systeminfos,
+    #systeminfos,
 )
 
 #

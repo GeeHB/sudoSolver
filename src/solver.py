@@ -14,6 +14,7 @@ import time
 from enum import IntEnum
 
 import GUIConsts
+import GUIStrings
 import GUITheme
 from element import (
     element,
@@ -50,7 +51,7 @@ class prevValue:
     def __repr__(self)->str:
         return f"(Id:{self.index_} - val:{self.value_})"
 
-# editSel - Edition and selection inf.
+# editStatus - Edition and selection inf.
 #
 class editStatus:
     # Edition status
@@ -78,7 +79,7 @@ class editStatus:
             out+="\n - edition on"
         out+=f"\n - currentPos : {self.currentPos_}"
         out+=f"\n - prevPos : {self.prevPos_}"
-        out+=f"\n - Selected : {'yes' if self.selected_ else 'No'}"
+        out+=f"\n - Selected : {GUIStrings.STR_YES if self.selected_ else GUIStrings.STR_NO}"
         out+="\n]"
         return out
 
@@ -125,8 +126,9 @@ class editStatus:
         return (self.status_.isSet(self.EDIT_MODE_CREATION) or self.status_.isSet(self.EDIT_MODE_RESOLUTION))
     @editing.setter
     def editing(self, active: bool = True):
-        self.status_.set(self.EDIT_MODE_CREATION, active)
-        self.status_.set(self.EDIT_MODE_RESOLUTION, active)
+        if active == False :    # Can't be both 'on'
+            self.status_.set(self.EDIT_MODE_CREATION, active)
+            self.status_.set(self.EDIT_MODE_RESOLUTION, active)
 
     # Selection status
     @property
@@ -304,6 +306,7 @@ class solver:
     #   elements :  array of elements to draw or None.
     #               if None, current sudoku will be drawn
     #   redrawBackground : if True the background will be enterely redrawn
+    #   idSelected : ID of selected ID or None if no item has to be selected
     #
     def draw(self, elements : list[element] | None = None, redrawBackground : bool = False, idSelected:int | None = None):
         if elements is None :
@@ -346,7 +349,9 @@ class solver:
 
     # Draw selected element (on edit mode)
     #
-    def _draw_selectedElement(self, selected : bool = True):
+    #   selected : True if the element is currently selected
+    #
+    def _draw_selectedElement(self, selected:bool = True):
         index:int = self.edition_.currentPos_.index
         currentElement : element =self.sudoku_[index]
         value : int | None = currentElement.num

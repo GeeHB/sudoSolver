@@ -8,10 +8,10 @@
 * Linux - Fedora >= 36
    * termios
    * fcntl
-   * termcolor
-   * nCcurses
    * cv2
    * tesseract
+   * pygame
+   * wxPython
 * ChromeOS
    * Linux +
       * tk (sudo apt-get install python3-tk)
@@ -50,6 +50,7 @@
   * Load and save display parameters in a json file
 * Corrections
   * Flickering effect on pygame displays
+  * BUG : remove window resize on pygame
   * BUG : Error in centering calculation
   * BUG : sudoku MUST exist before loading values from file !!!
   * BUG : accelerators still active even if associated menu item are not activated

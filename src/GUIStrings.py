@@ -48,7 +48,7 @@ COMMENT_DETAILS = 'Show sudokus during the resolution process'
 # Use wxPython library as GUI
 ARG_WX_S = '-wx'
 ARG_WX = '--wxPython'
-COMMENT_WX = 'Use wkPython for drawings and GUI'
+COMMENT_WX = 'Use of wkPython library for drawings and GUI'
 
 #
 #  Files & folders
@@ -59,8 +59,8 @@ FOLDER_ASSETS = '../assets'
 
 # File management
 #
-FILE_VALUE_SEPARATOR:str = ','  # Value separator in files
-FILE_COMMENTS:str = '#'  # Comment lines start with
+FILE_VALUE_SEPARATOR:str = ','   # Value separator in files
+FILE_COMMENTS:str = '#'          # Comment lines start with
 FILE_EXTENSION:str = '.txt'
 FILE_EXPORT_EXTENSION:str = '.solution'  # A solution sudoku file
 
