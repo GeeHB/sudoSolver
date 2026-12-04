@@ -84,15 +84,12 @@ class sudoku(threading.Thread):
 
     def hasASolution(self):
         self.found = False
-        if not self.isOk():
-            return False
-
-        for elmnt in self.elements_:
-            if not elmnt.hasASolution():
-                return False
-
-        self.found = True   # !!!
-        return True
+        if self.isOk():
+            for elmnt in self.elements_:
+                if not elmnt.hasASolution():
+                    return False
+            self.found = True   # !!!
+        return self.found
 
     # # attempts
     @property
@@ -284,6 +281,7 @@ class sudoku(threading.Thread):
     #
     def _file_load(self, fileName:str, readStatus:bool = False, fileComments:list[str] | None = None)->bool:
         self.empty()    # start with empty sudoku
+        allOriginal:bool = True
         try:
             with open(fileName) as file:
                 pt:pointer = pointer(game=False)
@@ -309,11 +307,13 @@ class sudoku(threading.Thread):
                             if readStatus :
                                 details = val.split(GUIStrings.FILE_TEMP_DETAILS_SEP)
                                 if len(details) == 4 and self.setAt(pt, details[0]): # = (value, status, hyp. colour)
-                                    # val = value, status, hyp. colour, solution
                                     elmt:element = self[pt.index]
                                     elmt.status_.assign(int(details[1]))
                                     elmt.hypothesis = int(details[2])
                                     elmt.solution = int(details[3])
+
+                                    if not elmt.isOriginal():
+                                        allOriginal = False
                             else:
                                 self.setAt(pt, val)
 
@@ -324,7 +324,7 @@ class sudoku(threading.Thread):
         except FileNotFoundError:
             return False
 
-        self.modified = False
+        self.modified = not allOriginal
         self.nonEmptyItems()
         return True
 
@@ -477,6 +477,62 @@ class sudoku(threading.Thread):
     # Create a new array
     #
     def new(self, compl:int | None):
+        self.empty()
+
+        if compl is None or compl == arrayComplexity.Empty.value:
+            self.complexity_ = arrayComplexity.Empty
+        else:
+            self.complexity = compl
+
+            self._new()
+
+            # all elements are "original"
+            for index in range(ARRAY_SIZE):
+                self.elements_[index].setOriginal();
+
+            # remove elements according to complexite
+            self._new_removeElements()
+
+            # Update non-empty elements counter
+            self.nonEmptyItems()
+
+            # done
+            self.found = True
+
+        self.modified = False
+
+    def _new(self):
+        emptyPos:int | None = self.new_findEmptyPosition()
+        if emptyPos is not None:
+            numbers:list[int] = list(range(VALUE_MIN, VALUE_MAX + 1))
+            random.shuffle(numbers)
+
+            pos:pointer = pointer(emptyPos)
+            for number in numbers:
+
+                if self.checkValue(pos, number):
+                    self.modifyAt(pos, number, elementStatus.STATUS_SET)
+
+                    if self._new():
+                        return True
+
+                    self[emptyPos].empty(True)  # Backtracking
+
+            return False
+        return True # The array is full !!!
+
+
+    # Find the first empty position
+    #
+    def new_findEmptyPosition(self)->int | None:
+        for index in range(ARRAY_SIZE):
+            if self[index].isEmpty():
+                return index
+        return None
+
+    # Create a new array
+    #
+    def new_old(self, compl:int | None):
         self.empty()
 
         if compl is None or compl == arrayComplexity.Empty.value:

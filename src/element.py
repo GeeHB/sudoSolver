@@ -55,7 +55,7 @@ class element:
     @override
     def __repr__(self) -> str:
         out : str = "Element:"
-        out += f"\n\t - {"Invalid" if self.isInvalid() else "Valid"}"
+        out += f"\n\t- {"Invalid" if self.isInvalid() else "Valid"}"
         out += f"\n\t- Status : {self.status_.value_}"
         out += f"\n\t- Value : {"empty" if self.status_.isSet(elementStatus.STATUS_EMPTY) else self.value_}"
         if self.solution_ is not None:

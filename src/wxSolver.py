@@ -354,18 +354,17 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def init_done(self):
         # a temp file ?
         if self.sudoku_.file_tempExists():
-            if self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad()):    # always load temp file
-                self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
+            self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad())    # always load temp file
+            self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
 
-                # Hyps and associated colours
-                cols:list[hypColourID] = self.hypsColours_.toList()
-                for id in range(len(cols)-1) :
-                    self.hypsPanel_.hyp_add(cols[id+1])
-                self.parent_.hyp_setList(cols)
+            # Hyps and associated colours
+            cols:list[hypColourID] = self.hypsColours_.toList()
+            for id in range(len(cols)-1) :
+                self.hypsPanel_.hyp_add(cols[id+1])
+            self.parent_.hyp_setList(cols)
 
-                self.sudoku_.nonEmptyItems()    # update counter
-                self._edit_countChanged(True)
-                self.draw_update()
+            self._edit_countChanged(False)
+            self.draw_update()
 
             self.sudoku_.file_tempRemove()  # no need to keep it any longer
 
@@ -1379,27 +1378,27 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # User press middle button
     #
     def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+        """
         if self.sudoku_.isOk():
             print(self.sudoku_.toStr(True))
         else:
             print("Empty")
         """
-        newPos: tuple[int,int] = self._mouse_translatePosition(pos=(event.x, event.y))
+        newPos: tuple[int, int,int] = self._mouse_translatePosition(pos=(event.x, event.y))
         print(f"Position : {newPos}")
-        if newPos[0] != -1 :
+        if newPos[0] == solver.ownZone.ZONE_ARRAY :
             position:pointer = pointer()
-            position.moveTo(pos=newPos)
-            print(self.sudoku_.elements_[position.index()])
+            position.moveTo(pos=(newPos[1], newPos[2]))
+            print(self.sudoku_[position.index])
 
         event.Skip()  # Allow other handlers to process the key
-        """
 
     # User pressed the right button => display contextual menu
     #
     def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.edition_.editing and self.helpers_.showMatrix:
             self.edition_.validate()
-            clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
+            clickPos:tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY and self.edition_.currentPos_.moveTo(pos=(clickPos[1], clickPos[2])):
                 self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
