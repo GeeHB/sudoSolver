@@ -48,6 +48,7 @@ class prevValue:
     def __init__(self, index:int, value:int | None):
         self.index_ = index
         self.value_ = value if value is not None else 0
+
     def __repr__(self)->str:
         return f"(Id:{self.index_} - val:{self.value_})"
 
@@ -76,7 +77,7 @@ class editStatus:
         out:str = "editStatus = ["
         out+=f"\n - Status : {self.status_}"
         if self.editing:
-            out+="\n - edition on"
+            out+="\n - edition : on"
         out+=f"\n - currentPos : {self.currentPos_}"
         out+=f"\n - prevPos : {self.prevPos_}"
         out+=f"\n - Selected : {GUIStrings.STR_YES if self.selected_ else GUIStrings.STR_NO}"
