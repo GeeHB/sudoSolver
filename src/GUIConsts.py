@@ -27,7 +27,7 @@ HELP_BORDER:int         = 2
 HELP_RATIO:int          = 2
 
 # Tags / Hypothesis
-TAG_MIN_SIZE:int        = 6     # Dims
+TAG_MIN_SIZE:int        = 9     # Dims
 TAG_MAX_SIZE:int        = 30
 TAG_PADDING:int         = 4
 TAG_BORDER:int          = 10

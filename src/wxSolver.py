@@ -1216,8 +1216,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         # Other menu items
         match menuId:
             case menuConsts.ID_CREATE_EMPTY | menuConsts.ID_CREATE_EASY | menuConsts.ID_CREATE_MEDIUM | menuConsts.ID_CREATE_HARD :
-                self._hyp_init()
-                self._file_New(menuId)
+                if not self.edition_.editing:
+                    self._hyp_init()
+                    self._file_New(menuId)
             case wx.ID_OPEN:
                 self._hyp_init()
                 self._file_open()
@@ -1378,7 +1379,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # User press middle button
     #
     def _mouse_onMButtonDown(self, event:wx.MouseEvent):
-        """
         if self.sudoku_.isOk():
             print(self.sudoku_.toStr(True))
         else:
@@ -1390,6 +1390,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             position:pointer = pointer()
             position.moveTo(pos=(newPos[1], newPos[2]))
             print(self.sudoku_[position.index])
+        """
 
         event.Skip()  # Allow other handlers to process the key
 

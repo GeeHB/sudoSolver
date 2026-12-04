@@ -22,7 +22,7 @@
   * Array creation : find a new algo ?
     
 #### Version 4.1.4
-* 3 dec. 2026
+* 4 dec. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -48,6 +48,7 @@
   * Add 'Display' menu
   * 'All' strings (should be) in a single file : GUIStrings.py
   * Load and save display parameters in a json file
+  * New algo. for array creation
 * Corrections
   * Flickering effect on pygame displays
   * BUG : remove window resize on pygame
