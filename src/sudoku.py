@@ -51,9 +51,9 @@ class valueList:
         out:str=""
         index:int=1
         for value in self.values_:
-            out+=f"[{index}] = {value} -"
+            out+=f" [{index}] = {value} -"
             index+=1
-        return out[:-1]
+        return out[1:-1]
 
     # Access
     def __getitem__(self, index:int)->int:
@@ -64,6 +64,8 @@ class valueList:
     def __setitem__(self, index:int, value:int):
         if index < 0 or index>=len(self.values_):
             raise IndexError
+        if value < 0 or value > VALUE_MAX:
+            raise ValueError
         self.values_[index] = value
 
     # clear the list
@@ -183,10 +185,11 @@ class sudoku(threading.Thread):
     #
     def clearAt(self, index:int, deep:bool)->int:
         if index in range(ARRAY_SIZE):
-            pValue:int = self[index].empty(deep)
-            if pValue > 0:
+            prev:int = self[index].empty(deep)
+            if prev > 0:
+                self.numbers_[prev-1]-=1    # update counter
                 self.nonEmptyCount_-=1
-            return pValue
+            return prev
 
         raise IndexError
 
@@ -359,6 +362,7 @@ class sudoku(threading.Thread):
 
         self.modified = not allOriginal
         self.nonEmptyItems()
+        self.numbers_update()
         return True
 
     # Load a temporay file
@@ -529,6 +533,7 @@ class sudoku(threading.Thread):
             self.numbers_update()
             self.found = True
 
+        self.numbers_update()
         self.modified = False
 
     def _new(self):
@@ -823,9 +828,12 @@ class sudoku(threading.Thread):
     #
     def edit_rejectAll(self)->int:
         count:int = 0
-        for index in range(ARRAY_SIZE):
-            if not self.elements_[index].isOriginal():
-                self.elements_[index].empty(False)  # keep solution if exists
+        prev:int = 0
+        for elmt in self.elements_:
+            if not elmt.isOriginal():
+                prev = elmt.empty(False)  # keep solution if exists
+                if prev>0:
+                    self.numbers_[prev-1]-=1
                 count+=1
 
         return count
@@ -940,10 +948,13 @@ class sudoku(threading.Thread):
     #
     def hyp_reject(self, colFrom:int)->int:
         count:int = 0
+        prev:int = 0
         if colFrom != hypColourID.NO_HYP:
             for elmnt in self.elements_:
                 if colFrom == elmnt.hypothesis:
-                    elmnt.empty(False)  # keep soluce if any
+                    prev = elmnt.empty(False)  # keep soluce if any
+                    if prev>0:
+                        self.numbers_[prev-1]-=1
                     count+=1
 
         return count

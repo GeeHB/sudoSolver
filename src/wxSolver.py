@@ -1378,9 +1378,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # User press middle button
     #
-    def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.sudoku_.isOk():
-            print(self.sudoku_.toStr(True))
+            #print(self.sudoku_.toStr(True))
+            print(self.sudoku_.numbers_)
         else:
             print("Empty")
         """
@@ -1396,7 +1398,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # User pressed the right button => display contextual menu
     #
-    def _mouse_onRButtonUp(self, event:wx.MouseEvent):
+    def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    #def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.edition_.editing and self.helpers_.showMatrix:
             self.edition_.validate()
             clickPos:tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
