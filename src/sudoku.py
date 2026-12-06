@@ -41,12 +41,15 @@ class arrayComplexity(IntEnum):
 
 # List of values and associated count
 #
+#   This list only contains 9 elements which values are in [0,9]
+#
 class valueList:
+    # Construct the empty list
     def __init__(self):
         self.values_:list[int]=[]
         self.clear()
 
-    # print the whole list
+    # Print the whole list
     def __repr__(self)->str:
         out:str=""
         index:int=1
@@ -68,29 +71,32 @@ class valueList:
             raise ValueError
         self.values_[index] = value
 
-    # clear the list
+    # Clear the list
     def clear(self):
-        self.values_=[0 for _ in range(VALUE_MAX)]   # count of each element's value
+        self.values_=[0 for _ in range(VALUE_MAX)]
 
 #   sudoku : A sudoku array
 #
 class sudoku(threading.Thread):
     # Construction
     def __init__(self):
-        self.fileName_:str | None = None
-        self.attempts_:int = 0
-        self.start_:float = 0.0  # Resolution start-time
-        self.elements_:list[element] = []
+        self.elements_:list[element] = []   # elements
         self.nonEmptyCount_:int = 0
         self.complexity_:arrayComplexity = arrayComplexity.Empty
         self.found_:bool = False
         self.numbers_:valueList= valueList()   # count of each element's value
+
+        self.fileName_:str | None = None
+
+        self.attempts_:int = 0
+        self.start_:float = 0.0  # Resolution start-time
+
         random.seed()
 
     def isOk(self)->bool:
         return (len(self.elements_) == ARRAY_SIZE)
 
-    # Is array complete ?
+    # Is the array complete ?
     @property
     def completed(self)->bool:
         return (self.nonEmptyCount_ == ARRAY_SIZE)
@@ -271,7 +277,7 @@ class sudoku(threading.Thread):
 
     # Modify the given element's value
     #
-    def modifyAt(self, position:pointer, value:int, status:int | None = None, hypColID:hypColourID = hypColourID.NO_HYP):
+    def modifyAt(self, position:pointer, value:int, status:int | None = None, hypColID:hypColourID = hypColourID.NO_HYP, creation:bool = False):
         currentVal:int | None = self.elements_[position.index].num
 
         if value>0 :
@@ -289,7 +295,8 @@ class sudoku(threading.Thread):
             if currentVal is not None and currentVal > 0:
                 self.nonEmptyCount_-=1  # element's value has beeen removed
 
-        self.numbers_changedValue(currentVal, value)
+        if not creation:
+            self.numbers_changedValue(currentVal, value)
 
     #
     #  I O
@@ -546,7 +553,7 @@ class sudoku(threading.Thread):
             for number in numbers:
 
                 if self.checkValue(pos, number):
-                    self.modifyAt(pos, number, elementStatus.STATUS_SET)
+                    self.modifyAt(pos, number, elementStatus.STATUS_SET, creation=True)
 
                     if self._new():
                         return True
