@@ -39,6 +39,37 @@ class arrayComplexity(IntEnum):
     Medium = 26
     Hard = 17
 
+# List of values and associated count
+#
+class valueList:
+    def __init__(self):
+        self.values_:list[int]=[]
+        self.clear()
+
+    # print the whole list
+    def __repr__(self)->str:
+        out:str=""
+        index:int=1
+        for value in self.values_:
+            out+=f"[{index}] = {value} -"
+            index+=1
+        return out[:-1]
+
+    # Access
+    def __getitem__(self, index:int)->int:
+        if index < 0 or index>=len(self.values_):
+            raise IndexError
+        return self.values_[index]
+
+    def __setitem__(self, index:int, value:int):
+        if index < 0 or index>=len(self.values_):
+            raise IndexError
+        self.values_[index] = value
+
+    # clear the list
+    def clear(self):
+        self.values_=[0 for _ in range(VALUE_MAX)]   # count of each element's value
+
 #   sudoku : A sudoku array
 #
 class sudoku(threading.Thread):
@@ -51,6 +82,7 @@ class sudoku(threading.Thread):
         self.nonEmptyCount_:int = 0
         self.complexity_:arrayComplexity = arrayComplexity.Empty
         self.found_:bool = False
+        self.numbers_:valueList= valueList()   # count of each element's value
         random.seed()
 
     def isOk(self)->bool:
@@ -150,8 +182,8 @@ class sudoku(threading.Thread):
     #   @return : Previous value
     #
     def clearAt(self, index:int, deep:bool)->int:
-        if index>=0 and index < ARRAY_SIZE:
-            pValue: int = self[index].empty(deep)
+        if index in range(ARRAY_SIZE):
+            pValue:int = self[index].empty(deep)
             if pValue > 0:
                 self.nonEmptyCount_-=1
             return pValue
@@ -163,7 +195,6 @@ class sudoku(threading.Thread):
     @property
     def nonEmpty(self)->int:
         return self.nonEmptyCount_
-
     def nonEmptyItems(self) -> int:
         self.nonEmptyCount_ = ARRAY_SIZE;
         if self.isOk():
@@ -254,6 +285,8 @@ class sudoku(threading.Thread):
             self.elements_[position.index].empty(True)
             if currentVal is not None and currentVal > 0:
                 self.nonEmptyCount_-=1  # element's value has beeen removed
+
+        self.numbers_changedValue(currentVal, value)
 
     #
     #  I O
@@ -484,19 +517,16 @@ class sudoku(threading.Thread):
         else:
             self.complexity = compl
 
+            # Generate a new fully original array
             self._new()
-
-            # all elements are "original"
             for index in range(ARRAY_SIZE):
                 self.elements_[index].setOriginal();
 
-            # remove elements according to complexite
             self._new_removeElements()
 
-            # Update non-empty elements counter
-            self.nonEmptyItems()
-
             # done
+            self.nonEmptyItems()
+            self.numbers_update()
             self.found = True
 
         self.modified = False
@@ -521,7 +551,6 @@ class sudoku(threading.Thread):
             return False
         return True # The array is full !!!
 
-
     # Find the first empty position
     #
     def new_findEmptyPosition(self)->int | None:
@@ -532,6 +561,7 @@ class sudoku(threading.Thread):
 
     # Create a new array
     #
+    """
     def new_old(self, compl:int | None):
         self.empty()
 
@@ -576,6 +606,7 @@ class sudoku(threading.Thread):
             self.found = True
 
         self.modified = False
+    """
 
     # Remove elements according to complexity
     #
@@ -590,6 +621,7 @@ class sudoku(threading.Thread):
 
         return clues
 
+    """
     # _new_shuffleValues() : randomly shuffle elements' values
     #
     def _new_shuffleValues(self):
@@ -699,6 +731,24 @@ class sudoku(threading.Thread):
         if fRowBlock != sRowBlock:
              for rowID in range(3):
                 self._new_swapRows(fRowBlock * 3 + rowID, sRowBlock * 3 + rowID);
+    """
+
+    # Update count for each number
+    #
+    def numbers_update(self):
+        self.numbers_.clear()
+        for elmt in self.elements_:
+            if not elmt.isEmpty():
+                self.numbers_[elmt.value_ - 1]+=1
+
+    # An element changed its value
+    def numbers_changedValue(self, orig:int | None, dest:int | None):
+        if orig != dest:
+            if orig is not None:
+                self.numbers_[orig-1]-=1
+
+            if dest is not None:
+                self.numbers_[dest-1]+=1
 
     # Get the list of possible values at a given position
     #
