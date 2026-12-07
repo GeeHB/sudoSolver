@@ -495,10 +495,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             self.memDC_.SetFont(self.helpFont_) # use small font
 
-            y = self.helpers_.offsets_[1] + GUIConsts.EXT_BORDER_THICK
-
+            x:int = 0
+            y:int = self.helpers_.offsets_[1] + GUIConsts.EXT_BORDER_THICK
+            w:int = (self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK)
             for _ in range(3):
-                #x = self.width_ - 3 * (self.helpers_.squareWidth_ + GUIConsts.EXT_BORDER_THICK) - self.offsets_[0]   # stick to the right border
                 x = self.helpers_.offsets_[0] + GUIConsts.EXT_BORDER_THICK
                 for _ in range(3):
                     value+=1
@@ -509,8 +509,21 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         GUITheme.colourID.ID_FRAME_BK_EVEN,
                         GUITheme.colourID.ID_DEFAULT_TXT,
                         1)
-                    x+=(self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK)
-                y+=(self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK)
+                    x+=w
+                y+=w
+
+            # Draw values
+            radius:int = w // 2
+            y+=(w + GUIConsts.VALUES_SPACE)
+            x-=w
+
+            self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.SOLID))
+
+            for id, count in enumerate(self.sudoku_.numbers_):
+                #if count == VALUE_MAX:
+                #self.memDC_.DrawText(str(count), x + self.textOffsets_[value-1][ratioId].x, y + self.textOffsets_[value-1][ratioId].y)
+                self.memDC_.DrawCircle(x - radius, y - radius, radius)
+                y+=(w + GUIConsts.VALUES_BORDER)
 
             self.memDC_.SetFont(self.elementFont_)
 
@@ -586,7 +599,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         # Hypothesis/Tag ?
         if hypColID != hypColourID.NO_HYP:
-            #self._draw_singleElementTag(self.memDC_, x, y, hypColourID)
             self.hypsPanel_.drawTag(self.memDC_,
                 self.theme_[hypColID + GUITheme.colourID.ID_TAG_1 - 1],
                 x + self.intSquareWidth_ - GUIConsts.TAG_PADDING,
@@ -1684,6 +1696,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         col4.l = GUITheme.COLOUR_LIGHTENING_SLIGHT
         self.theme_.colours_.append(col4)
 
+        col5:GUITheme.ownColour = GUITheme.ownColour(rgb=None)
+        col5.copy(self.theme_.colours_[GUITheme.colourID.ID_DEFAULT_TXT])   # ID_NON_COMPLETE_NUMBER_TXT
+        col5.l = GUITheme.COLOUR_LIGHTENING_ESTRONG
+        self.theme_.colours_.append(col4)
+
         return  (len(self.theme_.colours_) - GUITheme.colourID.ID_COLOUR_COUNT)
 
     # Change colour's theme
@@ -1717,7 +1734,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 basicColour.b,
                 basicColour.a)
 
-            if basicColour.l != 0:
+            if basicColour.l != 0:  # Change ligthness ?
                 self.theme_[id].other = self.theme_[id].other.ChangeLightness(100 + basicColour.l)
 
     # Set a new font (new name or new size)

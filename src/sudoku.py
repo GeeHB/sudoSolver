@@ -71,6 +71,10 @@ class valueList:
             raise ValueError
         self.values_[index] = value
 
+    # Iterate
+    def __iter__(self):
+        return iter(self.values_)
+
     # Clear the list
     def clear(self):
         self.values_=[0 for _ in range(VALUE_MAX)]

@@ -22,9 +22,12 @@ EXT_BORDER_THICK:int    = 3    # Thickness of external border
 
 # Help matrix
 #
-HELP_SPACE:int          = 80
+HELP_SPACE:int          = 40
 HELP_BORDER:int         = 2
 HELP_RATIO:int          = 2
+
+VALUES_SPACE:int        = 15
+VALUES_BORDER:int       = 10
 
 # Tags / Hypothesis
 TAG_MIN_SIZE:int        = 9     # Dims
