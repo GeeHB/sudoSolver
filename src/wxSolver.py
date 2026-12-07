@@ -513,16 +513,17 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 y+=w
 
             # Draw values
-            radius:int = w // 2
-            y+=(w + GUIConsts.VALUES_SPACE)
-            x-=w
-
             self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.SOLID))
 
+            radius:int = w // 2 - 1
+            x-=2*w
+            y+=(GUIConsts.VALUES_SPACE)
+
             for id, count in enumerate(self.sudoku_.numbers_):
-                #if count == VALUE_MAX:
-                #self.memDC_.DrawText(str(count), x + self.textOffsets_[value-1][ratioId].x, y + self.textOffsets_[value-1][ratioId].y)
-                self.memDC_.DrawCircle(x - radius, y - radius, radius)
+                self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT if count == VALUE_MAX else GUITheme.colourID.ID_NON_COMPLETE_NUMBER_TXT].other)
+                value = id + 1
+                self.memDC_.DrawCircle(x + radius, y + radius, radius)
+                self.memDC_.DrawText(str(value), x + 1 + self.textOffsets_[value-1][1].x, y + 2 + self.textOffsets_[value-1][1].y)
                 y+=(w + GUIConsts.VALUES_BORDER)
 
             self.memDC_.SetFont(self.elementFont_)
