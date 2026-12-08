@@ -896,7 +896,9 @@ class sudoku(threading.Thread):
             self.nonEmptyCount_+=1
 
         if index != -1 :
-            self[index].revealSolution()
+            val = self[index].revealSolution()
+            if val is not None and val>0 :
+                self.numbers_[val-1]+=1
         return index
 
     # Get an error in the current array
@@ -980,7 +982,14 @@ class sudoku(threading.Thread):
     #
     def obvious_findSingleValue(self)->int:
         res:tuple[int,int] = self.obvious_findValues(False)
-        return -1 if res[0] != 1 else res[1]
+        if res[0] != 1 :
+            return -1
+
+        val = self[res[1]].num
+        #print(f"id : {res[1]} - value : {val}")
+        if val is not None and val > 0:
+            self.numbers_[val-1]+=1
+        return res[1]
 
     # Search and set all the possible obvious values in the sudoku
     #

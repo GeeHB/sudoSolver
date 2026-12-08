@@ -609,13 +609,6 @@ class solver:
 
         return False
 
-    # Find a single obvious value
-    #
-    #   return a boolean : found a value ?
-    #
-    def obvious_findSingleValue(self)->int:
-        return self.sudoku_.obvious_findSingleValue()
-
     #
     # Resolution
     #

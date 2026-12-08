@@ -87,10 +87,13 @@ class element:
         return self.solution_ is not None and self.solution_ > 0
 
     # 'show'/set the solution for the given element
-    def revealSolution(self):
+    #
+    #   @return : element's new value
+    def revealSolution(self)->int | None:
         if self.solution_ is not None:
             self.value_ = self.solution_
             self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_OFFERED | elementStatus.STATUS_NOTIFYING | elementStatus.STATUS_MODIFIED)
+            return self.value_
 
     # show the element as an error
     #

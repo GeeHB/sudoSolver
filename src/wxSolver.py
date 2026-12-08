@@ -1593,7 +1593,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #
     def _obvious_findSingleValue(self, showDlg:bool)->bool:
         if self.sudoku_.isOk() :
-            id = self.obvious_findSingleValue()
+            id = self.sudoku_.obvious_findSingleValue()
             if id != -1 :
                 self.edition_.moveTo(id)
                 self._edit_countChanged()
