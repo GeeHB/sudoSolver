@@ -486,7 +486,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.memDC_.SelectObject(wx.NullBitmap) # Free previous bitmap if any
             self.memDC_ = None
 
-    # Draw the proposed values matrix
+    # Draw the proposed values matrix and values
     #
     def _draw_helpMatrix(self):
         if self.helpers_.showMatrix and self.memDC_ is not None and self.sudoku_.isOk():
@@ -515,18 +515,18 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             # Draw values
             #
             radius:int = w // 2 - GUIConsts.EXT_BORDER_THICK
-            x-=2*w
-            y+=(GUIConsts.VALUES_SPACE)
+            x-=2*w + GUIConsts.EXT_BORDER_THICK
+            y+=GUIConsts.VALUES_SPACE
 
             for id, count in enumerate(self.sudoku_.numbers_):
                 if count == VALUE_MAX:
                     self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
                     self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
                 else:
-                    #self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
-                    #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
-                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
-                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
+                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
+                    #self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
+                    #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
 
                 self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
 
@@ -554,7 +554,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             solver.solver._draw_newClientSize(self, newWidth, newHeight, boxWidth)
             self.helpers_.squareWidth_ = math.floor(self.intSquareWidth_/GUIConsts.HELP_RATIO)
 
-            # update vertical offset
+            # Update vertical offset
             if self.params_.center :
                 self.offsets_ = (GUIConsts.DELTA_W + math.floor((self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) / 2), self.offsets_[1])
 
