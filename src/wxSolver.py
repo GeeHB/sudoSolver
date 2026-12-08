@@ -1383,25 +1383,29 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.sudoku_.isOk() and not self.sudoku_.completed and not self.edition_.editing :
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY:
-                dlg = wx.MessageDialog(
-                    self,
-                    GUIStrings.STR_EDIT_OR_SOLVE,
-                    GUIStrings.STR_EDITION,
-                    wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
-                )
 
-                dlg.SetYesNoLabels(menuConsts.IDS_SOLVE_RESOLVE, GUIStrings.STR_EDIT)  # pyright: ignore[reportUnknownMemberType]
-                result = dlg.ShowModal()
+                if self.sudoku_.isEmpty():
+                    self._edit_createOrResolve(create = True, row = clickPos[1], line = clickPos[2])
+                else:
+                    dlg = wx.MessageDialog(
+                        self,
+                        GUIStrings.STR_EDIT_OR_SOLVE,
+                        GUIStrings.STR_EDITION,
+                        wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
+                    )
 
-                match result:
-                    case wx.ID_YES:
-                        self._edit_createOrResolve(create = False, row = clickPos[1], line = clickPos[2])
-                    case wx.ID_NO:
-                        self._edit_createOrResolve(create = True, row = clickPos[1], line = clickPos[2])
-                    case _:
-                        pass
+                    dlg.SetYesNoLabels(menuConsts.IDS_SOLVE_RESOLVE, GUIStrings.STR_EDIT)  # pyright: ignore[reportUnknownMemberType]
+                    result = dlg.ShowModal()
 
-                dlg.Destroy()
+                    match result:
+                        case wx.ID_YES:
+                            self._edit_createOrResolve(create = False, row = clickPos[1], line = clickPos[2])
+                        case wx.ID_NO:
+                            self._edit_createOrResolve(create = True, row = clickPos[1], line = clickPos[2])
+                        case _:
+                            pass
+
+                    dlg.Destroy()
 
     # User press middle button
     #
