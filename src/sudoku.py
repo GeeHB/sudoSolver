@@ -1364,6 +1364,7 @@ class sudoku(threading.Thread):
             if not elmt.isOriginal():
                 elmt.empty(deep = False)
                 self.nonEmptyCount_-=1
+        self.numbers_update()
     #
     # Method overloaded from threading.Thread
     #

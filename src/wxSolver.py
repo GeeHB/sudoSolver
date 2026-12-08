@@ -513,17 +513,27 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 y+=w
 
             # Draw values
-            self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.SOLID))
-
+            #
             radius:int = w // 2 - 1
             x-=2*w
             y+=(GUIConsts.VALUES_SPACE)
 
             for id, count in enumerate(self.sudoku_.numbers_):
-                self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT if count == VALUE_MAX else GUITheme.colourID.ID_NON_COMPLETE_NUMBER_TXT].other)
-                value = id + 1
-                self.memDC_.DrawCircle(x + radius, y + radius, radius)
-                self.memDC_.DrawText(str(value), x + 1 + self.textOffsets_[value-1][1].x, y + 2 + self.textOffsets_[value-1][1].y)
+
+                if count == VALUE_MAX:
+                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
+                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                else:
+                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
+                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
+
+                self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+
+                if count == VALUE_MAX:
+                    value = id + 1
+                    self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
+                    self.memDC_.DrawText(str(value), x + 1 + self.textOffsets_[value-1][1].x, y + 2 + self.textOffsets_[value-1][1].y)
+
                 y+=(w + GUIConsts.VALUES_BORDER)
 
             self.memDC_.SetFont(self.elementFont_)
