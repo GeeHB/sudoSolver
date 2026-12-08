@@ -514,25 +514,26 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             # Draw values
             #
-            radius:int = w // 2 - 1
+            radius:int = w // 2 - GUIConsts.EXT_BORDER_THICK
             x-=2*w
             y+=(GUIConsts.VALUES_SPACE)
 
             for id, count in enumerate(self.sudoku_.numbers_):
-
                 if count == VALUE_MAX:
                     self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
                     self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
                 else:
-                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
-                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
+                    #self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
+                    #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
+                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
+                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
 
                 self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
 
                 if count == VALUE_MAX:
                     value = id + 1
                     self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
-                    self.memDC_.DrawText(str(value), x + 1 + self.textOffsets_[value-1][1].x, y + 2 + self.textOffsets_[value-1][1].y)
+                    self.memDC_.DrawText(str(value), x + self.textOffsets_[value-1][1].x, y + 1 + self.textOffsets_[value-1][1].y)
 
                 y+=(w + GUIConsts.VALUES_BORDER)
 
@@ -732,8 +733,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.edition_.creating = True
             self.parent_.modeChanged(wxEditionMode.MODE_CREATION)
         else:
-            self.edition_.manualSolving = True
-            self.parent_.modeChanged(wxEditionMode.MODE_RESOLUTION)
+            if not self.sudoku_.isEmpty():
+                self.edition_.manualSolving = True
+                self.parent_.modeChanged(wxEditionMode.MODE_RESOLUTION)
+            else:
+                return  # User can't edit empty sudokus
 
         if row is not None and line is not None:    # selected item has just been clicked (or not)
             self.edition_.currentPos_.moveTo(line,row)
@@ -1707,10 +1711,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         col4.l = GUITheme.COLOUR_LIGHTENING_SLIGHT
         self.theme_.colours_.append(col4)
 
+        """
         col5:GUITheme.ownColour = GUITheme.ownColour(rgb=None)
         col5.copy(self.theme_.colours_[GUITheme.colourID.ID_DEFAULT_TXT])   # ID_NON_COMPLETE_NUMBER_TXT
         col5.l = GUITheme.COLOUR_LIGHTENING_ESTRONG
-        self.theme_.colours_.append(col4)
+        self.theme_.colours_.append(col5)
+        """
 
         return  (len(self.theme_.colours_) - GUITheme.colourID.ID_COLOUR_COUNT)
 

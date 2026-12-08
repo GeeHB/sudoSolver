@@ -21,6 +21,14 @@
 #### todo
   * Array creation : find a new algo ?
     
+#### Version 4.1.5
+* 8 dec. 2026
+* Added :
+  * Show value count (display complete values)
+* Corrections:
+  * BUG : Empty grid should not been editable
+  * Invalid elements' values count
+
 #### Version 4.1.4
 * 4 dec. 2026
 * Added :
@@ -49,7 +57,7 @@
   * 'All' strings (should be) in a single file : GUIStrings.py
   * Load and save display parameters in a json file
   * New algo. for array creation
-* Corrections
+* Corrections:
   * Flickering effect on pygame displays
   * BUG : remove window resize on pygame
   * BUG : Error in centering calculation

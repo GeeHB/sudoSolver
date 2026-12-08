@@ -18,7 +18,7 @@ SQUARE_MIN:int          = 10   # Minimal square size
 DELTA_W:int             = 10   # Offsets
 DELTA_H:int             = 10
 
-EXT_BORDER_THICK:int    = 3    # Thickness of external border
+EXT_BORDER_THICK:int    = 2    # Thickness of external border
 
 # Help matrix
 #

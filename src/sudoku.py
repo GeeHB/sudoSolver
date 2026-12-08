@@ -161,14 +161,15 @@ class sudoku(threading.Thread):
             for _ in range(ARRAY_SIZE):
                 self.elements_.append(element())    # create an empty array
         self.nonEmptyCount_ = 0
+        self.numbers_.clear()
 
     # Is the array empty ?
     #
     def isEmpty(self)->bool:
         if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if not self[index].isEmpty():
-                    return False
+            for elmt in self.elements_:
+                if not elmt.isEmpty():
+                    return False        # Just one non-empty is enough !
 
         self.nonEmptyCount_ = 0;
         return True  # yes (empty or not initialized)
