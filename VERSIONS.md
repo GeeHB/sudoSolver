@@ -22,9 +22,9 @@
   * Array creation : find a new algo ?
     
 #### Version 4.1.5
-* 8 dec. 2026
+* 9 dec. 2026
 * Added :
-  * Show value count (display complete values)
+  * Show value when complete (ie when the 9 elements of a value are visible)
 * Corrections:
   * BUG : Empty grid should not been editable
   * Invalid elements' values count

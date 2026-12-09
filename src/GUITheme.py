@@ -14,7 +14,6 @@ from GUIConsts import DEFAULT_FONT_NAME, DEFAULT_FONT_SIZE
 
 # Ligthning of colours
 #
-COLOUR_LIGHTENING_ESTRONG:int = 85       # light factor (100 is white)
 COLOUR_LIGHTENING_STRONG:int = 70
 COLOUR_LIGHTENING_SLIGHT:int = 45
 
@@ -47,7 +46,6 @@ class colourID(IntEnum):
     ID_SEL_COL_LINE_SOLVE_BK = ID_COLOUR_COUNT + 1
     ID_SAME_VALUE_CREATE_BK = ID_COLOUR_COUNT + 2       # Show same value
     ID_SAME_VALUE_SOLVE_BK = ID_COLOUR_COUNT + 3
-    #ID_NON_COMPLETE_NUMBER_TXT = ID_COLOUR_COUNT + 4
 
 #  Themes with colours in RGB
 #
@@ -87,9 +85,9 @@ colourThemes = {
             (216, 187, 204),
             (83, 86, 83),       # Selected bkgrnd & txt for solving
             (216, 187, 204),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     },
@@ -125,9 +123,9 @@ colourThemes = {
             (250, 250, 250),
             (253, 164, 231),    #(177, 241, 210),    # Selected bkgrnd & txt for solving
             (250, 250, 250),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     },
@@ -162,9 +160,9 @@ colourThemes = {
             (250, 250, 250),
             (253, 164, 231),    #(177, 241, 210),    # Selected bkgrnd & txt for solving
             (250, 250, 250),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     },
@@ -199,9 +197,9 @@ colourThemes = {
             (255, 255, 255),
             (50, 50, 255),      # Selected bkgrnd & txt for creation
             (255, 255, 255),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     }

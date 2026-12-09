@@ -37,8 +37,8 @@ TAG_BORDER:int          = 10
 
 TAG_COMBO_BORDER:int    = 6     # border in the combobox
 TAG_COMBO_HEIGHT:int    = 26
+TAG_COMBO_WIDTH:int     = 150
 TAG_COMBO_SEL_COLOUR    = (195, 195, 195)
-TAG_COMBO_NO_COLOUR_STR:str = "no tag"
 
 TAG_PANEL_HEIGHT:int    = 45
 

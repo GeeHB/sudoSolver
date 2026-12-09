@@ -106,9 +106,9 @@ STR_CANCEL_LOOSE_CHANGES:str = f"All changes will be lost.\n{STR_PROCEED}"
 STR_DISPLAY_MENU:str = 'Display'
 STR_DISPLAY_CENTER:str = 'Center array'
 STR_DISPLAY_HELP_MATRIX:str = 'Show help matrix'
+STR_DISPLAY_HELP_COMPLETED:str= 'Display numbers when complete'
 STR_DISPLAY_HELP_COL_LINE:str = 'Show column and line'
 STR_DISPLAY_HELP_NUMBER:str = 'Hightlight selected number'
-#STR_DISPLAY_AUTO_COMPLETE:str= 'Auto-complete with obvious values'
 STR_DISPLAY_THEMES:str = 'Themes'
 
 # Creation menu
@@ -136,6 +136,7 @@ STR_SOLVE_RESOLVE_MULTI:str= 'Multi-threaded'
 STR_SOLVE_REVERT:str =  'Revert'
 
 # Hypothesis and tags
+STR_HYP_NONE:str = 'no hypothesis'
 STR_TIP_HYP_COMBO:str = 'List of colored hyptothesis'
 
 STR_HYP_VALIDATE:str =  'Validate'
@@ -202,7 +203,7 @@ STR_NO:str = 'no'
 
 STR_PARAMS_THEME:str = 'theme'
 STR_PARAMS_CENTER:str = 'center'
-#STR_PARAMS_COMPLETE:str = 'auto_complete'
+STR_PARAMS_COMPLETED:str = 'display_completed_numbers'
 STR_PARAMS_COL_LINE:str = 'col_line'
 STR_PARAMS_HILITE_VALUE:str = 'hilite_value'
 STR_PARAMS_SHOW_MATRIX:str = 'matrix'

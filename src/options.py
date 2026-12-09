@@ -21,7 +21,7 @@ from sudoku import arrayComplexity
 APP_SHORT_NAME = "sudoSolver"
 APP_NAME = f"{APP_SHORT_NAME}.py"
 APP_CURRENT_VERSION = "4.1.5"
-APP_RELEASE_DATE = "08/12/2026"
+APP_RELEASE_DATE = "09/12/2026"
 APP_AUTHOR_SHORT = "GeeHB"
 APP_AUTHOR = f"{APP_AUTHOR_SHORT} (j.henrybarnaudiere@gmail.com)"
 
@@ -111,8 +111,9 @@ class options:
         self.runOptions_.set(self.OPTIONS_BROWSE_FOLDER, newVal)
 
     # Browse the command line
-    #   returns True when ok
-    def parse(self):
+    #
+    #   @return : True when ok
+    def parse(self)->bool:
         parser = argparse.ArgumentParser(epilog=self.version())
 
         # Use wxPython library ?
@@ -295,10 +296,10 @@ class options:
 # stats - Informations about a solution
 #
 class stats:
-    def __init__(self) -> None:
+    def __init__(self):
         self.clear()
 
-    def clear(self,clearObvious: bool= True) -> None:
+    def clear(self,clearObvious:bool= True):
         if clearObvious:
             self.obvValues_:int = 0          # Count of obvious values found
             self.obvDuration_:float = 0.0      # Duration in sec. of obvious-values search process

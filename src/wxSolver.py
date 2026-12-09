@@ -28,6 +28,7 @@ import GUIStrings
 import GUITheme
 import helpers
 import menuConsts
+import ownExceptions
 import solver
 from element import (
     element,
@@ -354,17 +355,20 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def init_done(self):
         # a temp file ?
         if self.sudoku_.file_tempExists():
-            self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad())    # always load temp file
-            self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
+            try:
+                self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad())    # always load temp file
+                self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
 
-            # Hyps and associated colours
-            cols:list[hypColourID] = self.hypsColours_.toList()
-            for id in range(len(cols)-1) :
-                self.hypsPanel_.hyp_add(cols[id+1])
-            self.parent_.hyp_setList(cols)
+                # Hyps and associated colours
+                cols:list[hypColourID] = self.hypsColours_.toList()
+                for id in range(len(cols)-1) :
+                    self.hypsPanel_.hyp_add(cols[id+1])
+                self.parent_.hyp_setList(cols)
 
-            self._edit_countChanged(False)
-            self.draw_update()
+                self._edit_countChanged(False)
+                self.draw_update()
+            except ownExceptions.sudokuError as e:
+                print(f"Error in the temp file - {e}")
 
             self.sudoku_.file_tempRemove()  # no need to keep it any longer
 
@@ -514,28 +518,27 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             # Draw values
             #
-            radius:int = w // 2 - GUIConsts.EXT_BORDER_THICK
-            x-=2*w + GUIConsts.EXT_BORDER_THICK
-            y+=GUIConsts.VALUES_SPACE
+            if self.helpers_.displayCompleted:
+                radius:int = w // 2 - GUIConsts.EXT_BORDER_THICK
+                x-=2*w + GUIConsts.EXT_BORDER_THICK
+                y+=GUIConsts.VALUES_SPACE
 
-            for id, count in enumerate(self.sudoku_.numbers_):
-                if count == VALUE_MAX:
-                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
-                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
-                else:
-                    self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
-                    self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
-                    #self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
-                    #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                for id, count in enumerate(self.sudoku_.numbers_):
+                    if count == VALUE_MAX:
+                        self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
+                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                    else:
+                        self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
+                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
 
-                self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+                    self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
 
-                if count == VALUE_MAX:
-                    value = id + 1
-                    self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
-                    self.memDC_.DrawText(str(value), x + self.textOffsets_[value-1][1].x, y + 1 + self.textOffsets_[value-1][1].y)
+                    if count == VALUE_MAX:
+                        value = id + 1
+                        self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
+                        self.memDC_.DrawText(str(value), x + self.textOffsets_[value-1][1].x, y + 1 + self.textOffsets_[value-1][1].y)
 
-                y+=(w + GUIConsts.VALUES_BORDER)
+                    y+=(w + GUIConsts.VALUES_BORDER)
 
             self.memDC_.SetFont(self.elementFont_)
 
@@ -556,7 +559,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             # Update vertical offset
             if self.params_.center :
-                self.offsets_ = (GUIConsts.DELTA_W + math.floor((self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) / 2), self.offsets_[1])
+                self.offsets_ = (GUIConsts.DELTA_W + math.floor((self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) / 2),
+                    self.offsets_[1])
 
             # Help matrix position
             self.helpers_.offsets_ = (self.offsets_[0] + ROW_COUNT * self.extSquareWidth_ + GUIConsts.HELP_SPACE, self.offsets_[1] + GUIConsts.HELP_SPACE)
@@ -966,7 +970,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # User select an hyp. colour in the combo
     def help_onComboSelect(self, event: wx.CommandEvent):
-        #index:int = self.hypsCombo_.GetSelection()  # pyright: ignore[reportAssignmentType]
         match event.GetString():
             case GUIStrings.STR_HELP_OFFER:
                 self._help_offerValue()
@@ -1122,6 +1125,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_MATRIX, menuConsts.IDS_DISPLAY_HELP_MATRIX)
         displayMenu.Check(menuConsts.ID_DISPLAY_HELP_MATRIX, self.helpers_.showMatrix)
 
+        displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COMPLETED, menuConsts.IDS_DISPLAY_HELP_COMPLETED)
+        displayMenu.Check(menuConsts.ID_DISPLAY_HELP_COMPLETED, self.helpers_.showMatrix and self.helpers_.displayCompleted)
+        displayMenu.AppendSeparator()
+
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COL_LINE, menuConsts.IDS_DISPLAY_HELP_COL_LINE)
         displayMenu.Check(menuConsts.ID_DISPLAY_HELP_COL_LINE, self.helpers_.showColAndLine)
 
@@ -1266,6 +1273,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self._theme_fontChanged()
                 self.draw_update()
 
+                self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COMPLETED, self.helpers_.showMatrix)
+
+            case menuConsts.ID_DISPLAY_HELP_COMPLETED:
+                self.helpers_.displayCompleted = not self.helpers_.displayCompleted
+                self.draw_update()
+
             case menuConsts.ID_DISPLAY_HELP_COL_LINE:
                 self.helpers_.showColAndLine = not self.helpers_.showColAndLine
                 self._edit_displayHelperChanged()
@@ -1332,6 +1345,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         #state : bool = not editOn
         state : bool = True
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_MATRIX, state)
+        self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COMPLETED, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COL_LINE, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_NUMBER, state)
 
@@ -1547,13 +1561,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             if GUIStrings.STR_PARAMS_CENTER in parameters :
                 self.params_.center = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_CENTER])
 
-            """
-            if GUIStrings.STR_PARAMS_COMPLETE in parameters :
-                self.helpers_.autoComplete = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COMPLETE])
-            """
-
             if GUIStrings.STR_PARAMS_SHOW_MATRIX in parameters :
                 self.helpers_.showMatrix = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX])
+
+            if GUIStrings.STR_PARAMS_COMPLETED in parameters :
+                self.helpers_.displayCompleted = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COMPLETED]) and self.helpers_.showMatrix
 
             if GUIStrings.STR_PARAMS_COL_LINE in parameters :
                 self.helpers_.showColAndLine = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COL_LINE])
@@ -1567,8 +1579,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         parameters[GUIStrings.STR_PARAMS_THEME] = self.theme_.name
         parameters[GUIStrings.STR_PARAMS_CENTER] = GUIStrings.STR_YES if self.params_.center else GUIStrings.STR_NO
-        #parameters[GUIStrings.STR_PARAMS_COMPLETE] = GUIStrings.STR_YES if self.helpers_.autoComplete else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX] = GUIStrings.STR_YES if self.helpers_.showMatrix else GUIStrings.STR_NO
+        parameters[GUIStrings.STR_PARAMS_COMPLETED] = GUIStrings.STR_YES if self.helpers_.displayCompleted else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_COL_LINE] = GUIStrings.STR_YES if self.helpers_.showColAndLine else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_HILITE_VALUE] = GUIStrings.STR_YES if self.helpers_.highLightValue else GUIStrings.STR_NO
 
@@ -1715,13 +1727,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         col4.l = GUITheme.COLOUR_LIGHTENING_SLIGHT
         self.theme_.colours_.append(col4)
 
-        """
-        col5:GUITheme.ownColour = GUITheme.ownColour(rgb=None)
-        col5.copy(self.theme_.colours_[GUITheme.colourID.ID_DEFAULT_TXT])   # ID_NON_COMPLETE_NUMBER_TXT
-        col5.l = GUITheme.COLOUR_LIGHTENING_ESTRONG
-        self.theme_.colours_.append(col5)
-        """
-
         return  (len(self.theme_.colours_) - GUITheme.colourID.ID_COLOUR_COUNT)
 
     # Change colour's theme
@@ -1863,9 +1868,8 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
     # Construction
     def __init__(self, parent:wx.ToolBar, canvas: wxSolverCanvas):
         super().__init__(parent, id=wx.ID_ANY, pos=wx.DefaultPosition,
-            size=wx.Size(120, -1),style=wx.CB_READONLY )
+            size=wx.Size(GUIConsts.TAG_COMBO_WIDTH, -1),style=wx.CB_READONLY )
 
-        #self.parent_:wxOwnPanel = parent
         self.canvas_:wxSolverCanvas = canvas
         self.hyps_:list[wxOwnComboData] = []    # no colours at startup !
 
@@ -1940,7 +1944,7 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
                     dc.SetTextForeground(wx.WHITE)
                 else:
                     dc.SetTextForeground(col)
-                dc.DrawLabel(GUIConsts.TAG_COMBO_NO_COLOUR_STR,
+                dc.DrawLabel(GUIStrings.STR_HYP_NONE,
                                 wx.Rect(textPosX, r.y, r.width - textPosX, r.height),
                                 wx.ALIGN_LEFT | wx.ALIGN_CENTER_VERTICAL)
 
@@ -1956,7 +1960,7 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
     def OnMeasureItem(self, item:int):
         return GUIConsts.TAG_COMBO_HEIGHT
 
-    # Item's height
+    # Item's width
     def OnMeasureItemWidth(self, item:int):
         return -1  # use default width
 

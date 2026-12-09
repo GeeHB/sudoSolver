@@ -155,8 +155,8 @@ class sudoku(threading.Thread):
     #
     def empty(self):
         if len(self.elements_) > 0:
-            for index in range(ARRAY_SIZE):
-                self.elements_[index].empty(deep = True) # empty the array
+            for elmt in self.elements_:
+                elmt.empty(deep = True) # empty the array
         else:
             for _ in range(ARRAY_SIZE):
                 self.elements_.append(element())    # create an empty array
@@ -181,9 +181,9 @@ class sudoku(threading.Thread):
     def setOriginal(self)->int:
         count:int = 0
         if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if not self[index].isOriginal():   # don't take into account empty elements !
-                    self.elements_[index].setOriginal()
+            for elmt in self.elements_:
+                if not elmt.isOriginal():   # don't take into account empty elements !
+                    elmt.setOriginal()
                     count+=1
         return count
 
@@ -212,8 +212,8 @@ class sudoku(threading.Thread):
     def nonEmptyItems(self) -> int:
         self.nonEmptyCount_ = ARRAY_SIZE;
         if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if self.elements_[index].isEmpty():
+            for elmt in self.elements_:
+                if elmt.isEmpty():
                     self.nonEmptyCount_-=1
         return self.nonEmptyCount_
 
@@ -327,6 +327,8 @@ class sudoku(threading.Thread):
 
     # Read a sudoku file (grid or temp)
     #
+    # @return : True if successfully loaded
+    #
     def _file_load(self, fileName:str, readStatus:bool = False, fileComments:list[str] | None = None)->bool:
         self.empty()    # start with empty sudoku
         allOriginal:bool = True
@@ -378,6 +380,8 @@ class sudoku(threading.Thread):
         return True
 
     # Load a temporay file
+    #
+    # @return : comment line or "" if none
     #
     def file_tempLoad(self)->str:
         fileName:str = self._file_tempFileName()
@@ -576,55 +580,6 @@ class sudoku(threading.Thread):
                 return index
         return None
 
-    # Create a new array
-    #
-    """
-    def new_old(self, compl:int | None):
-        self.empty()
-
-        if compl is None or compl == arrayComplexity.Empty.value:
-            self.complexity_ = arrayComplexity.Empty
-        else:
-            self.complexity = compl
-
-            # Step 1 - Start from a complete (new) sudoku
-            try:
-                _ = self.resolve_singleThreaded()
-            except reachedEndOfList:
-                # Found a solution !!!
-                pass
-
-            # Step 2 : shuffle elements
-            self._new_shuffleValues()
-
-            # Step 3 : rearrange columns
-            self._new_shuffleColumns()
-
-            # Step 4: rearrange rows
-            self._new_shuffleRows();
-
-            # Step 5 : rearrange block of columns
-            self._new_shuffleColumnBlocks();
-
-            # Step 6 : rearrange block of lines
-            self._new_shuffleRowBlocks();
-
-            # Step 7 : all elements are "original"
-            for index in range(ARRAY_SIZE):
-                self.elements_[index].setOriginal();
-
-            # Step 8 : remove elements according to complexite
-            self._new_removeElements()
-
-            # Update non-empty elements counter
-            self.nonEmptyItems()
-
-            # done
-            self.found = True
-
-        self.modified = False
-    """
-
     # Remove elements according to complexity
     #
     def _new_removeElements(self):
@@ -637,118 +592,6 @@ class sudoku(threading.Thread):
                 clues-=1
 
         return clues
-
-    """
-    # _new_shuffleValues() : randomly shuffle elements' values
-    #
-    def _new_shuffleValues(self):
-        for first in range(VALUE_MIN, VALUE_MAX + 1):
-            self._new_swapValues(first, random.randint(1, VALUE_MAX))
-
-    # _new_shuffleColumns() : randomly shuffle 2 columns in the same block
-    #
-    def _new_shuffleColumns(self):
-        colOff = 0
-        for _ in range(3):
-            for colID in range(3):
-                self._new_swapColumns(colID + colOff, colOff + random.randint(0, 2))
-
-            colOff+=3;  # Next block
-
-    # _new_shuffleRows() : randomly shuffle 2 rows in the same block
-    #
-    def _new_shuffleRows(self):
-        rowOff =0
-        for _ in range(3):
-            for rowID in range(3):
-                self._new_swapRows(rowID + rowOff, random.randint(0, 2) + rowOff);
-
-            rowOff+=3;  # Next block
-
-    # _new_shuffleColumnBlocks() : randomly shuffle 2 blocks of 3 columns
-    #
-    def _new_shuffleColumnBlocks(self):
-        for blockID in range(3):
-            self._new_swapColumnBlocks(blockID, random.randint(0, 2))
-
-    # _new_shuffleRowBlocks() : randomly shuffle 2 blocks of 3 rows
-    #
-    def _new_shuffleRowBlocks(self):
-        for blockID in range(3):
-            self._new_swapRowBlocks(blockID, random.randint(0, 2))
-
-    # _new_swapValues() : Swap 2 values in the whole array
-    #
-    #  @first : value to replace by @second
-    #  @second : value to replace by @first
-    #
-    def _new_swapValues(self, first:int, second:int):
-        if first != second:
-            for index in range(ARRAY_SIZE):
-                if self.elements_[index].num == first:
-                    self.elements_[index].num = second
-                else:
-                    if self.elements_[index].num == second:
-                        self.elements_[index].num = first
-
-    # _new_swapColumns() : Swap the elements of 2 columns
-    #
-    #  @fCol : col ID to swap with @sCol
-    #  @sCol : col ID to swap with @fcol
-    #
-    def _new_swapColumns(self, fCol:int, sCol:int):
-        if fCol != sCol:
-            first:pointer = pointer()
-            second:pointer = pointer()
-
-            first.moveTo(0, fCol);
-            second.moveTo(0, sCol);
-
-            for _ in range(VALUE_MAX):
-                oValue : int | None = self.elements_[first.index].num;
-                self.elements_[first.index].num = self.elements_[second.index].num
-                self.elements_[second.index].num = oValue
-
-                # Next line
-                first.incLine();
-                second.incLine();
-
-    # _new_swapRows() : Swap the elements of 2 rows
-    #
-    #  @fRow : row ID to swap with @sRow
-    #  @sRow : row ID to swap with @fRow
-    #
-    def _new_swapRows(self, fRow:int, sRow:int):
-        if fRow != sRow:
-            first:pointer = pointer()
-            second:pointer = pointer()
-
-            first.moveTo(fRow, 0);
-            second.moveTo(sRow, 0);
-
-            for _ in range(VALUE_MAX):
-                oValue = self.elements_[first.index].num
-                self.elements_[first.index].num = self.elements_[second.index].num
-                self.elements_[second.index].num = oValue
-
-                # Next row
-                first.incRow();
-                second.incRow();
-
-    # _new_swapColumnBlocks() : Swap blocks of 3 contiguous columns
-    #
-    def _new_swapColumnBlocks(self, fColBlock:int, sColBlock:int):
-        if fColBlock != sColBlock:
-             for colID in range(3):
-                self._new_swapColumns(fColBlock * 3 + colID, sColBlock * 3 + colID);
-
-    # _new_swapRowBlocks() : Swap blocks of 3 contiguous rows
-    #
-    def _new_swapRowBlocks(self, fRowBlock:int, sRowBlock:int):
-        if fRowBlock != sRowBlock:
-             for rowID in range(3):
-                self._new_swapRows(fRowBlock * 3 + rowID, sRowBlock * 3 + rowID);
-    """
 
     # Update count for each number
     #
@@ -892,7 +735,7 @@ class sudoku(threading.Thread):
             index = -1
             while id > 0 :
                 index+=1
-                if self[index].isEmpty():
+                if self[index].isEmpty() and self[index].hasASolution():
                     id-=1
             self.nonEmptyCount_+=1
 

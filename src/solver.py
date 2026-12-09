@@ -286,9 +286,10 @@ class solver:
         try:
             self.sudoku_.file_load(fileName, True, False)
         except UnicodeDecodeError:
+            print(f"Error in file {fileName} : Invalid encoding")
             return False
         except sudokuError as se:
-            print(f"Sudoku Error : {se.message_}")
+            print(f"Error in file {fileName} : {se}")
             return False
 
         self.setFilename(fileName)
@@ -413,6 +414,7 @@ class solver:
         self.tagWidth_ = min(self.tagWidth_, GUIConsts.TAG_MAX_SIZE)
 
     # Font size in pixels (based on theme's original size)
+    #
     def _draw_fontSize2PixelSize(self):
         self.canvasFontSize_ = int(self.theme_.canvasFont_.size * self.intSquareWidth_ / GUIConsts.SQUARE_SIDE)
 
@@ -811,8 +813,7 @@ class solver:
     # Is font italic ?
     #
     def _theme_isItalic(self, themeName:str, fontName:str)->bool:
-        italic=False
-
+        italic:bool = False
         if "italic" in GUITheme.colourThemes[themeName]["fonts"][fontName]:  # pyright: ignore[reportArgumentType, reportCallIssue]
             response:str = GUITheme.colourThemes[themeName]["fonts"][fontName]["italic"]  # pyright: ignore[reportArgumentType, reportAssignmentType, reportCallIssue, reportUnusedVariable, reportUnknownVariableType]
             italic = response in ('True', 'true', 'yes', 'Yes')
