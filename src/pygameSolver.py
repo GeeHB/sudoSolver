@@ -12,10 +12,12 @@ import sys
 import time
 from typing import override
 
+from GUIStrings import STR_ERROR_NO_PYGAME
+
 try :
     import pygame
 except ModuleNotFoundError:
-    print("pygame is not installed - pip install pygame | sudo apt/dnf install python(3)-pygame")
+    print(STR_ERROR_NO_PYGAME)
     sys.exit(0)
 import pygame.event
 
@@ -279,8 +281,6 @@ class pygameSolver(solver.solver):
         self.sElement_.moveTo(int((self.extSquareWidth_ - self.theme_.canvasFont_.size) / 2), 0)
 
         # Main window creation
-        #myDict = systeminfos.getSystemInformations()
-        #self.win_ = pygame.display.set_mode((self.width_, self.height_),pygame.DOUBLEBUF | pygame.HWSURFACE | (pygame.SCALED if myDict is not None and myDict[systeminfos.KEY_WM] == systeminfos.WM_CHROMEOS else pygame.RESIZABLE) )
         self.win_ = pygame.display.set_mode((self.width_, self.height_),pygame.SCALED)
 
         pygame.display.set_caption(APP_SHORT_NAME)

@@ -8,11 +8,12 @@
 #                   Fedora : sudo dnf install python3-wxpython4
 #
 import json
-import math
 import pathlib
 import sys
 from enum import IntEnum
 from typing import override
+
+from GUIStrings import STR_ERROR_NO_WXPYTHON
 
 try :
     import wx  # pyright: ignore[reportMissingTypeStubs]
@@ -20,7 +21,7 @@ try :
     from wx.core import NullFont
     #from wx.core import GUIEventLoop
 except ModuleNotFoundError:
-    print("wxPython library is not installed")
+    print(STR_ERROR_NO_WXPYTHON)
     sys.exit(0)
 
 import GUIConsts
@@ -429,7 +430,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _draw_background(self):
         if self.memDC_ is not None and 0 != self.extSquareWidth_ :
-
             self.memDC_.Clear()
 
             # Sudoku
@@ -553,13 +553,13 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _draw_newClientSize(self, newWidth:int, newHeight:int, boxWidth:int | None = None):
         if self.helpers_.showMatrix:
-            boxWidth = math.floor((newWidth - 2 * GUIConsts.DELTA_W - GUIConsts.HELP_SPACE) / (ROW_COUNT + 2))
+            boxWidth = (newWidth - 2 * GUIConsts.DELTA_W - GUIConsts.HELP_SPACE) // (ROW_COUNT + 2)
             solver.solver._draw_newClientSize(self, newWidth, newHeight, boxWidth)
-            self.helpers_.squareWidth_ = math.floor(self.intSquareWidth_/GUIConsts.HELP_RATIO)
+            self.helpers_.squareWidth_ = self.intSquareWidth_ // GUIConsts.HELP_RATIO
 
             # Update vertical offset
             if self.params_.center :
-                self.offsets_ = (GUIConsts.DELTA_W + math.floor((self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) / 2),
+                self.offsets_ = (GUIConsts.DELTA_W + (self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) // 2,
                     self.offsets_[1])
 
             # Help matrix position
@@ -783,7 +783,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         if creationMode:
             self.parent_.hyp_onClear()
-
             if self.sudoku_.modified:
                 if wx.MessageBox(GUIStrings.STR_MODIFIED_ARRAY, GUIStrings.STR_CREATE,
                         wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO:
@@ -861,6 +860,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
         if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+            if self._timer_isSet(GUIConsts.TIMER_ID_SELECTED):
+                self._timer_reset(GUIConsts.TIMER_ID_SELECTED)
             self.draw() # redraw the whole matrix
 
         super()._edit_updatePos(currentPos, prevPos)
@@ -1484,8 +1485,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             matrixWidth:int = 3 * elementWidth
 
             if pos[0] >= self.helpers_.offsets_[0] and pos[1] >= self.helpers_.offsets_[1] and pos[0] < (self.helpers_.offsets_[0] + matrixWidth) and pos[1] < (self.helpers_.offsets_[1] + matrixWidth):
-                return (solver.ownZone.ZONE_HELP_MATRIX, math.floor((pos[0] - self.helpers_.offsets_[0]) / elementWidth),
-                    math.floor((pos[1] - self.helpers_.offsets_[1]) / elementWidth))
+                return (solver.ownZone.ZONE_HELP_MATRIX, (pos[0] - self.helpers_.offsets_[0]) // elementWidth,
+                    (pos[1] - self.helpers_.offsets_[1]) // elementWidth)
 
         return ret
 
@@ -1769,7 +1770,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._draw_fontSize2PixelSize()
 
             # small font size
-            self.helpers_.fontSize_ = math.floor(self.canvasFontSize_ / GUIConsts.HELP_RATIO)
+            self.helpers_.fontSize_ = self.canvasFontSize_ // GUIConsts.HELP_RATIO
 
             self.memDC_.SetFont(NullFont)
             self.elementFont_ = wx.Font(pointSize=self.canvasFontSize_,
@@ -1790,8 +1791,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.textOffsets_.clear()       # (re)compute offsets to center texts in array and help matrix
             for index in range(VALUE_MAX):
                 dims = self.memDC_.GetTextExtent(f"{index+1}")
-                realOffset = wx.Size(math.floor((self.intSquareWidth_ - dims.width) / 2), math.floor((self.intSquareWidth_ - dims.height) / 2))
-                smallOffset = wx.Size(math.floor(realOffset.x/GUIConsts.HELP_RATIO), math.floor(realOffset.y/GUIConsts.HELP_RATIO))
+                realOffset = wx.Size((self.intSquareWidth_ - dims.width) // 2, (self.intSquareWidth_ - dims.height) // 2)
+                smallOffset = wx.Size(realOffset.x // GUIConsts.HELP_RATIO, realOffset.y // GUIConsts.HELP_RATIO)
                 self.textOffsets_.append((realOffset, smallOffset))
 
     # Get elements text and bk colours for edition or creation
@@ -1841,6 +1842,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     def _timer_isSet(self, id:int)->bool:
         return self.timers_[id].isSet()
+
+    # stop and restart
+    def _timer_reset(self, id:int):
+        self._timer_stop(id)
+        self._timer_start(id)
 
     def _timer_start(self, id:int):
         self.timers_[id].start()

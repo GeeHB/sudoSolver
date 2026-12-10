@@ -22,9 +22,10 @@
   * Array creation : find a new algo ?
     
 #### Version 4.1.5
-* 9 dec. 2026
+* 10 dec. 2026
 * Added :
   * Show value when complete (ie when the 9 elements of a value are visible)
+  * Remove math.floor calls, replaced by //
 * Corrections:
   * BUG : Empty grid should not been editable
   * Invalid elements' values count

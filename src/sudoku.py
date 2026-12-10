@@ -8,7 +8,6 @@
 #
 
 import copy
-import math
 import os
 import pathlib
 import random
@@ -1004,7 +1003,7 @@ class sudoku(threading.Thread):
     #
     def _obvious_setValueInRows(self, position:pointer, value:int)->int:
         # "little" squares IDs for this line
-        modID:int = math.floor(position.squareID / 3)
+        modID:int = position.squareID // 3
         if 0 == modID:
             # At the top pos
             firstSquare = tinySquare(position.squareID + tinySquare.TINY_ROW_COUNT)

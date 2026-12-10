@@ -193,6 +193,8 @@ STR_HELP_FOUND_ERRORS:str = 'errors were found.'
 #
 
 STR_ERROR_INVALID_PYTHON_VER:str = 'Invalid python version. Expected min. release'
+STR_ERROR_NO_WXPYTHON:str = 'wxPython library is not installed'
+STR_ERROR_NO_PYGAME:str = 'pygame is not installed - pip install pygame | sudo apt/dnf install python(3)-pygame'
 
 #
 #  Parameters

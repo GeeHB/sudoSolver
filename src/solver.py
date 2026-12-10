@@ -8,7 +8,6 @@
 #                       - abstract classe for GUIed sudoku solver
 #
 import copy
-import math
 import os
 import time
 from enum import IntEnum
@@ -95,7 +94,7 @@ class editStatus:
         self.validate()
         self.currentPos_.index = position
 
-    # the current pos is valid !
+    # The current pos is valid !
     def validate(self):
         self.prevPos_ = copy.deepcopy(self.currentPos_)
         self.status_.remove(self.EDIT_NO_REDRAW)
@@ -385,8 +384,8 @@ class solver:
         self.height_ = newHeight
 
         # Compute new square sizes
-        squareW = boxWidth if boxWidth is not None else math.floor((newWidth - 2 * GUIConsts.DELTA_W) / ROW_COUNT)
-        squareH = math.floor((newHeight - 2 * GUIConsts.DELTA_H) / LINE_COUNT)
+        squareW = boxWidth if boxWidth is not None else (newWidth - 2 * GUIConsts.DELTA_W) // ROW_COUNT
+        squareH = (newHeight - 2 * GUIConsts.DELTA_H) // LINE_COUNT
 
         if squareW < GUIConsts.SQUARE_MIN or squareH < GUIConsts.SQUARE_MIN :
             self.extSquareWidth_ = GUIConsts.SQUARE_MIN
@@ -400,8 +399,8 @@ class solver:
         self.intSquareWidth_ = self.extSquareWidth_ - 2 * GUIConsts.EXT_BORDER_THICK
 
         if self.params_.center :
-            self.offsets_ = (math.floor((self.width_ - (self.extSquareWidth_ * ROW_COUNT)) / 2),
-                            math.floor((self.height_ - self.extSquareWidth_ * LINE_COUNT) / 2))
+            self.offsets_ = ((self.width_ - (self.extSquareWidth_ * ROW_COUNT)) // 2,
+                            (self.height_ - self.extSquareWidth_ * LINE_COUNT) // 2)
         else:
             self.offsets_ = (GUIConsts.DELTA_W, GUIConsts.DELTA_H)  # aligned with top left corner
 
