@@ -859,9 +859,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #
     @override
     def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
-        if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+        if self.helpers_.redrawAll:
             if self._timer_isSet(GUIConsts.TIMER_ID_SELECTED):
                 self._timer_reset(GUIConsts.TIMER_ID_SELECTED)
+                self.edition_.selected = False
             self.draw() # redraw the whole matrix
 
         super()._edit_updatePos(currentPos, prevPos)
@@ -999,7 +1000,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             wx.MessageBox(GUIStrings.STR_HELP_ARRAY_FULL, GUIStrings.STR_HELP_OFFER,
                         wx.ICON_EXCLAMATION | wx.OK, self)
         else:
-            if self.helpers_.showColAndLine :
+            if self.helpers_.redrawAll:
                 self._edit_updatePos(self.edition_.currentPos_, pointer(pos))
             else:
                 self.draw_update()

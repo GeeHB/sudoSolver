@@ -15,6 +15,7 @@
 import sys
 
 import GUIStrings
+import ownExceptions
 import solver
 from options import (
     PYTHON_VER_MAJ,
@@ -52,9 +53,8 @@ if "__main__" == __name__:
 
         mySolverApp.initialize()
         mySolverApp.start()
-    except OSError as e:
-        #except Exception as e:  # noqa: BLE001
-        print(f"{type(e).__name__}: {e}")
+    except ownExceptions.sudokuError as e:
+        print(f"Sudoku error : {e}")
     finally:
         mySolverApp.end()
 
