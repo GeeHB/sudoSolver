@@ -7,6 +7,8 @@
 #   Description :   "pointer" object definition
 #
 
+import math
+
 from ownExceptions import reachedEndOfList
 
 # shared consts
@@ -146,11 +148,13 @@ class pointer:
     def _whereAmI(self, all:bool = True):
         if all:
             # V. math
+            #self.line_ = math.floor(self.index_ / ROW_COUNT)
             self.line_ = self.index_ // ROW_COUNT
             self.row_ = self.index_ - ROW_COUNT * self.line_
 
         # Small square ID
-        self.squareID_ = 3 * self.line_ // 3 + self.row_ // 3
+        #self.squareID_ = 3 * self.line_ // 3 + (self.row_ // 3)
+        self.squareID_ = 3 * math.floor(self.line_ / 3) + math.floor(self.row_ / 3)
 
     # Check position
     #
