@@ -885,10 +885,13 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Create a new or empty array
     #
-    def _file_New(self, menuId:int):
+    def _file_new(self, menuId:int):
         if not self.edition_.editing:   # accelerators still active even when associated menu items are disabled !
-            if self.edition_.modified and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_NEW,
-                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO:
+            if (self.edition_.modified
+                and not self.sudoku_.completed
+                and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_NEW,
+                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO
+            ):
                     return
 
             match menuId:
@@ -1254,7 +1257,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             case menuConsts.ID_CREATE_EMPTY | menuConsts.ID_CREATE_EASY | menuConsts.ID_CREATE_MEDIUM | menuConsts.ID_CREATE_HARD :
                 if not self.edition_.editing:
                     self._hyp_init()
-                    self._file_New(menuId)
+                    self._file_new(menuId)
             case wx.ID_OPEN:
                 self._hyp_init()
                 self._file_open()
