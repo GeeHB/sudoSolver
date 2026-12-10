@@ -1001,7 +1001,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         wx.ICON_EXCLAMATION | wx.OK, self)
         else:
             if self.helpers_.redrawAll:
-                self._edit_updatePos(self.edition_.currentPos_, pointer(pos))
+                self._edit_updatePos(pointer(pos), self.edition_.currentPos_)
             else:
                 self.draw_update()
                 self._notify_start()
@@ -1485,7 +1485,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             elementWidth = self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK
             matrixWidth:int = 3 * elementWidth
 
-            if pos[0] >= self.helpers_.offsets_[0] and pos[1] >= self.helpers_.offsets_[1] and pos[0] < (self.helpers_.offsets_[0] + matrixWidth) and pos[1] < (self.helpers_.offsets_[1] + matrixWidth):
+            if (pos[0] >= self.helpers_.offsets_[0]
+                and pos[1] >= self.helpers_.offsets_[1]
+                and pos[0] < (self.helpers_.offsets_[0] + matrixWidth)
+                and pos[1] < (self.helpers_.offsets_[1] + matrixWidth)
+            ):
                 return (solver.ownZone.ZONE_HELP_MATRIX, (pos[0] - self.helpers_.offsets_[0]) // elementWidth,
                     (pos[1] - self.helpers_.offsets_[1]) // elementWidth)
 
@@ -1692,7 +1696,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _resolve_showStats(self, byUser:bool = True):
         if not byUser:
-            wx.MessageBox(f"{GUIStrings.STR_FOUND_A_SOLUTION}:\n\t in {round(self.stats_.bruteDuration_,2)} sec.\n\t with {self.stats_.bruteAttempts_} attempt(s)",
+            wx.MessageBox(
+                f"{GUIStrings.STR_FOUND_A_SOLUTION}:\n\t in {round(self.stats_.bruteDuration_,2)} sec.\n\t with {self.stats_.bruteAttempts_} attempt(s)",
                 GUIStrings.STR_SOLUTION, wx.ICON_INFORMATION | wx.OK, self)
         else:
             wx.MessageBox(GUIStrings.STR_FOUND_SOLUTION,
@@ -1885,7 +1890,7 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
         self.Clear()
         self.hyps_.clear()
 
-        data = wxOwnComboData(id=0, colour=GUITheme.ownColour(rgb=(255,255,255)))   # No hyp / No Colour
+        data = wxOwnComboData(id=0, colour=GUITheme.ownColour())   # No hyp / No Colour
         self.hyps_.append(data)
         self.Append(f"{data.id_}", data)  # pyright: ignore[reportUnknownMemberType]
 
@@ -1940,7 +1945,11 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
                 # Draw a small colored rectangle
                 dc.SetBrush(wx.Brush(colour=col))
                 dc.SetPen(wx.Pen(col, 1))
-                dc.DrawRectangle(r.x + GUIConsts.TAG_COMBO_BORDER, r.y + GUIConsts.TAG_COMBO_BORDER, r.width - 2 * GUIConsts.TAG_COMBO_BORDER, boxSize)
+                dc.DrawRectangle(r.x + GUIConsts.TAG_COMBO_BORDER
+                    , r.y + GUIConsts.TAG_COMBO_BORDER,
+                    r.width - 2 * GUIConsts.TAG_COMBO_BORDER,
+                    boxSize
+                )
             else:
                 # if not a color draw text ...
                 dc.SetFont(self.GetFont())
@@ -2032,10 +2041,15 @@ class wxSolverFrame(wxMainFrame):
         self.hypsCombo_ = wxOwnCombo(self.toolBar_, self.canvas_)
         self.toolBar_.AddControl(self.hypsCombo_, menuConsts.IDS_TIP_HYP_COMBO)
 
-        self.toolBar_.AddTool(menuConsts.ID_HYP_VALIDATE, menuConsts.IDS_HYP_VALIDATE, wx.ArtProvider.GetBitmap(wx.ART_ADD_BOOKMARK, wx.ART_TOOLBAR),  # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_HYP_VALIDATE)
-        self.toolBar_.AddTool(menuConsts.ID_HYP_REJECT, menuConsts.IDS_HYP_REJECT, wx.ArtProvider.GetBitmap(wx.ART_UNDO, wx.ART_TOOLBAR),  # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_HYP_REJECT)
+        self.toolBar_.AddTool(menuConsts.ID_HYP_VALIDATE                        # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                    , menuConsts.IDS_HYP_VALIDATE
+                    , wx.ArtProvider.GetBitmap(wx.ART_ADD_BOOKMARK, wx.ART_TOOLBAR)         # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                    , menuConsts.IDS_TIP_HYP_VALIDATE
+                   )
+        self.toolBar_.AddTool(menuConsts.ID_HYP_REJECT                          # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                    , menuConsts.IDS_HYP_REJECT
+                    , wx.ArtProvider.GetBitmap(wx.ART_UNDO, wx.ART_TOOLBAR)     # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                    , menuConsts.IDS_TIP_HYP_REJECT)
         self.toolBar_.AddSeparator()
 
         # Help
@@ -2054,10 +2068,14 @@ class wxSolverFrame(wxMainFrame):
         self.toolBar_.AddSeparator()
 
         # End edition / creation
-        self.toolBar_.AddTool(menuConsts.ID_EDIT_END, menuConsts.IDS_EDIT_END, wx.ArtProvider.GetBitmap(wx.ART_QUIT, wx.ART_TOOLBAR),    # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_EDIT_END)
-        self.toolBar_.AddTool(menuConsts.ID_EDIT_CANCEL, menuConsts.IDS_EDIT_CANCEL, wx.ArtProvider.GetBitmap(wx.ART_DEL_BOOKMARK, wx.ART_TOOLBAR),    # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_EDIT_CANCEL)
+        self.toolBar_.AddTool(menuConsts.ID_EDIT_END        # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                        , menuConsts.IDS_EDIT_END
+                        , wx.ArtProvider.GetBitmap(wx.ART_QUIT, wx.ART_TOOLBAR)    # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                        , menuConsts.IDS_TIP_EDIT_END)
+        self.toolBar_.AddTool(menuConsts.ID_EDIT_CANCEL         # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                        , menuConsts.IDS_EDIT_CANCEL
+                        , wx.ArtProvider.GetBitmap(wx.ART_DEL_BOOKMARK, wx.ART_TOOLBAR)    # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                        , menuConsts.IDS_TIP_EDIT_CANCEL)
 
         self.toolBar_.Realize()  # don't forget !!!
 

@@ -17,6 +17,7 @@ from GUIConsts import DEFAULT_FONT_NAME, DEFAULT_FONT_SIZE
 COLOUR_LIGHTENING_STRONG:int = 70
 COLOUR_LIGHTENING_SLIGHT:int = 45
 
+
 # IDs of colours used by app.
 #
 class colourID(IntEnum):
@@ -225,7 +226,7 @@ class ownColour:
     a:int   # alpha
     l:int   # light percent
 
-    def __init__(self, rgb:tuple[int,int,int] | None, alpha:int | None = None, light:int | None = None):
+    def __init__(self, rgb:tuple[int,int,int] | None = None, alpha:int | None = None, light:int | None = None):
         if rgb is not None:
             self.r = rgb[0]
             self.g = rgb[1]

@@ -444,7 +444,6 @@ class sudoku(threading.Thread):
                         if saveStatus:
                             # val = value, status, hyp. colour, solution
                             line += f"{0 if el.isEmpty() else el.num}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
-                            #status = el.status_.value if el.isOriginal() else (0 if el.isEmpty() else (elementStatus.STATUS_SET + elementStatus.STATUS_MODIFIED))
                             line += f"{el.status_.value}{GUIStrings.FILE_TEMP_DETAILS_SEP}{el.hypothesis}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
                             line += f"{0 if el.solution_ is None else el.solution_}"
                         else :
@@ -1079,7 +1078,9 @@ class sudoku(threading.Thread):
         # Did we find a valid position ?
         if foundPos is not None:
             # Yes !!!
-            self.elements_[foundPos.index].setValue(value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING  | elementStatus.STATUS_MODIFIED)
+            self.elements_[foundPos.index].setValue(value
+                        , elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING  | elementStatus.STATUS_MODIFIED
+            )
             return foundPos.index
 
         # No ...
