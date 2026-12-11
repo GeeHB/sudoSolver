@@ -22,7 +22,7 @@
   * Array creation : find a new algo ?
     
 #### Version 4.1.5
-* 10 dec. 2026
+* 11 dec. 2026
 * Added :
   * Show value when complete (ie when the 9 elements of a value are visible)
   * Remove math.floor calls, replaced by //

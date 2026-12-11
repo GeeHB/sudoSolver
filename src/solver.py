@@ -671,6 +671,8 @@ class solver:
             self.sudoku_.resolve_singleThreaded()
         except reachedEndOfList:
             # Found a solution !!!
+            self.sudoku_.found = True
+            self.sudoku_.toSolution()
             return True
         except IndexError:
             # No solution found

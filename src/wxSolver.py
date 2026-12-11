@@ -1431,8 +1431,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
     def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.sudoku_.isOk():
-            #print(self.sudoku_.toStr(True))
-            print(self.sudoku_.numbers_)
+            print(self.sudoku_.toStr(True))
+            #print(self.sudoku_.numbers_)
         else:
             print("Empty")
         """

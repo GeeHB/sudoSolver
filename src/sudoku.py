@@ -134,6 +134,12 @@ class sudoku(threading.Thread):
             self.found = True   # !!!
         return self.found
 
+    # Save solution
+    def toSolution(self):
+        if self.isOk() and self.found:
+            for elmnt in self.elements_:
+                elmnt.solution = elmnt.num
+
     # # attempts
     @property
     def attempts(self)->int:
@@ -558,7 +564,6 @@ class sudoku(threading.Thread):
 
             pos:pointer = pointer(emptyPos)
             for number in numbers:
-
                 if self.checkValue(pos, number):
                     self.modifyAt(pos, number, elementStatus.STATUS_SET, creation=True)
 
@@ -811,7 +816,6 @@ class sudoku(threading.Thread):
                     if prev>0:
                         self.numbers_[prev-1]-=1
                     count+=1
-
         return count
 
     #
@@ -859,7 +863,7 @@ class sudoku(threading.Thread):
                     if -1 == id:
                         id = position.index
 
-                    if searchAll == False:
+                    if not searchAll:
                         self.nonEmptyCount_+=1
                         return (1 , position.index)      # First obvious val. found
 
@@ -874,7 +878,7 @@ class sudoku(threading.Thread):
                         if -1 == id:
                             id = foundPos
 
-                        if searchAll == False:
+                        if not searchAll:
                             self.nonEmptyCount_+=1
                             return (1 , foundPos)      # First obvious val. found
 
@@ -886,7 +890,7 @@ class sudoku(threading.Thread):
                         if -1 == id:
                             id = foundPos
 
-                        if searchAll == False:
+                        if not searchAll:
                             self.nonEmptyCount_+=1
                             return (1 , foundPos)      # First obvious val. found
 

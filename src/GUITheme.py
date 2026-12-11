@@ -259,7 +259,7 @@ class ownFont:
     def __repr__(self):
         return f"Font : {self.faceName} x {self.size} pt\n\tWeight : {self.weight} - italic : {'yes' if self.italic else 'no'}"
 
-# Informations about graphic theme
+# Informations about a graphic theme
 #
 class ownTheme:
     def __init__(self, name:str | None = None):
