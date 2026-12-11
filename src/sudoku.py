@@ -189,7 +189,7 @@ class sudoku(threading.Thread):
         count:int = 0
         if self.isOk():
             for elmt in self.elements_:
-                if not elmt.isOriginal():   # don't take into account empty elements !
+                if not elmt.isEmpty() and not elmt.isOriginal():   # don't take into account empty elements !
                     elmt.setOriginal()
                     count+=1
         return count

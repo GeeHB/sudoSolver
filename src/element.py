@@ -45,7 +45,7 @@ class element:
         self.hyp_:int = hypColourID.NO_HYP
         self.status_:statusbits.statusBits = statusbits.statusBits(elementStatus.STATUS_EMPTY)
 
-        if not value is None:
+        if value is not None and value != 0:
             self.value_ = value
             self.status_ = statusbits.statusBits(elementStatus.STATUS_ORIGINAL | elementStatus.STATUS_SET)
 
@@ -183,9 +183,10 @@ class element:
     def isOriginal(self)->bool:
         return self.status_.isSet(elementStatus.STATUS_ORIGINAL)
     def setOriginal(self):
-        self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_ORIGINAL)
-        self.solution_ = self.value_
-        self.hypothesis = hypColourID.NO_HYP    # no more hyp. since the value is 'original'
+        if self.value_ > 0:
+            self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_ORIGINAL)
+            self.solution_ = self.value_
+            self.hypothesis = hypColourID.NO_HYP    # no more hyp. since the value is 'original'
 
     def isObvious(self)->bool:
         return self.status_.isSet(elementStatus.STATUS_OBVIOUS)
