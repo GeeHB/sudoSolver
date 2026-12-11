@@ -78,6 +78,7 @@ STR_LOAD:str = 'Open sudoku'
 STR_NEW:str = 'New sudoku'
 STR_SAVE:str = 'Save sudoku'
 STR_EDITION:str = 'Sudoku edition'
+STR_MODIFICATION:str = 'Modify a sudoku'
 STR_EMPTY:str= 'empty'
 
 STR_EDIT:str = 'Edit'
@@ -89,7 +90,8 @@ STR_NOT_SAVED:str = f"Current content has not been saved.\n{STR_PROCEED}"
 STR_SAVE_SUCCESS:str= 'Current sudoku successfully saved as'
 
 STR_SOLUTION:str = 'Solution'
-STR_FOUND_SOLUTION:str = 'Congratulations.\n\tOne solution found for this array.'
+STR_CONGRATULATIONS:str = 'Congratulations'
+STR_FOUND_SOLUTION:str = 'One solution found for this array'
 STR_FOUND_A_SOLUTION:str = 'Found a solution'
 STR_NO_SOLUTION:str = 'No solution found for this array'
 

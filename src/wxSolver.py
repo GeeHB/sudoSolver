@@ -913,8 +913,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Load an array
     #
     def _file_open(self):
-        if self.edition_.modified and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_LOAD,
-                    wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO:
+        if (not self.sudoku_.completed
+            and self.edition_.modified
+            and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_LOAD,
+                    wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO
+        ):
                 return
 
         with wx.FileDialog(self, GUIStrings.STR_LOAD, wildcard=GUIStrings.STR_WILDCARD,
@@ -1007,8 +1010,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self._edit_updatePos(pointer(pos), self.edition_.currentPos_)
             else:
                 self.draw_update()
-                self._notify_start()
 
+            self._notify_start()
             self.edition_.moveTo(pos)
             self._edit_countChanged()
 
@@ -1399,7 +1402,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Double click with left button -> start edition or resolution
     #
     def _mouse_onLButtonDblClick(self, event:wx.MouseEvent):
-        if self.sudoku_.isOk() and not self.sudoku_.completed and not self.edition_.editing :
+        if (self.sudoku_.isOk()
+            and not self.sudoku_.completed
+            and not self.edition_.editing
+        ):
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY:
 
@@ -1409,7 +1415,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                     dlg = wx.MessageDialog(
                         self,
                         GUIStrings.STR_EDIT_OR_SOLVE,
-                        GUIStrings.STR_EDITION,
+                        GUIStrings.STR_MODIFICATION,
                         wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
                     )
 
@@ -1431,8 +1437,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
     def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.sudoku_.isOk():
-            print(self.sudoku_.toStr(True))
-            #print(self.sudoku_.numbers_)
+            #print(self.sudoku_.toStr(True))
+            print(self.sudoku_.numbers_)
         else:
             print("Empty")
         """
@@ -1679,7 +1685,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         title=GUIStrings.STR_SOLVE_SEARCH,
                         size=wx.Size(250, 100),
                         style=wx.DEFAULT_DIALOG_STYLE & ~(wx.RESIZE_BORDER | wx.MINIMIZE_BOX))
-        wx.StaticText(dlg, label=GUIStrings.STR_SOLVE_SEARCHING, pos=wx.Point(50, 100))
+        wx.StaticText(dlg, label=GUIStrings.STR_SOLVE_SEARCHING, pos=wx.Point(150, 100))
         dlg.CentreOnParent()
         dlg.Show()
 
@@ -1701,10 +1707,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if not byUser:
             wx.MessageBox(
                 f"{GUIStrings.STR_FOUND_A_SOLUTION}:\n\t in {round(self.stats_.bruteDuration_,2)} sec.\n\t with {self.stats_.bruteAttempts_} attempt(s)",
-                GUIStrings.STR_SOLUTION, wx.ICON_INFORMATION | wx.OK, self)
+                GUIStrings.STR_CONGRATULATIONS, wx.ICON_INFORMATION | wx.OK, self)
         else:
             wx.MessageBox(GUIStrings.STR_FOUND_SOLUTION,
-                GUIStrings.STR_SOLUTION, wx.ICON_INFORMATION | wx.OK, self)
+                GUIStrings.STR_CONGRATULATIONS, wx.ICON_INFORMATION | wx.OK, self)
 
 
     #

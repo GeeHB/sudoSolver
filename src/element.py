@@ -48,8 +48,6 @@ class element:
         if not value is None:
             self.value_ = value
             self.status_ = statusbits.statusBits(elementStatus.STATUS_ORIGINAL | elementStatus.STATUS_SET)
-        else:
-            self.status_ = statusbits.statusBits(elementStatus.STATUS_EMPTY)   # Current status
 
     # Representation
     @override
@@ -162,7 +160,7 @@ class element:
 
     # Empty the element
     #   returns the previous value
-    def empty(self, deep : bool):
+    def empty(self, deep : bool)->int | None:
         self.status_.assign(elementStatus.STATUS_EMPTY)
         pValue = self.value_
         self.value_ = 0

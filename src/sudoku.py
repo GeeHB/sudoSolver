@@ -159,13 +159,17 @@ class sudoku(threading.Thread):
     # Create an empty array or clear currrent one
     #
     def empty(self):
-        if len(self.elements_) > 0:
-            for elmt in self.elements_:
-                elmt.empty(deep = True) # empty the array
-        else:
-            for _ in range(ARRAY_SIZE):
-                self.elements_.append(element())    # create an empty array
+        if len(self) != 0:
+            self.elements_.clear()
+
+        for _ in range(ARRAY_SIZE):
+            self.elements_.append(element())    # create an empty array
+
+        self.attempts = 0
+        self.start_ = 0.0
+        self.found = False
         self.nonEmptyCount_ = 0
+        self.fileName_ = None
         self.numbers_.clear()
 
     # Is the array empty ?
