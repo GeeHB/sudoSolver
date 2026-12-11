@@ -160,7 +160,7 @@ class element:
 
     # Empty the element
     #   returns the previous value
-    def empty(self, deep : bool)->int | None:
+    def empty(self, deep : bool)->int:
         self.status_.assign(elementStatus.STATUS_EMPTY)
         pValue = self.value_
         self.value_ = 0

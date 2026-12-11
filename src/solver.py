@@ -641,6 +641,8 @@ class solver:
 
             self.stats_.bruteAttempts_ = self.sudoku_.attempts
             self.stats_.bruteDuration_ = time.time() - start
+        else:
+            self.sudoku_.revert()
 
         # Finished (anyway)
         return found
