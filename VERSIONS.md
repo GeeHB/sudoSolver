@@ -8,10 +8,10 @@
 * Linux - Fedora >= 36
    * termios
    * fcntl
-   * termcolor
-   * nCcurses
    * cv2
    * tesseract
+   * pygame
+   * wxPython
 * ChromeOS
    * Linux +
       * tk (sudo apt-get install python3-tk)
@@ -20,10 +20,18 @@
 
 #### todo
   * Array creation : find a new algo ?
-  * Helper : auto-fill with obvious values
     
+#### Version 4.1.5
+* 12 dec. 2026
+* Added :
+  * Show value when complete (ie when the 9 elements of a value are visible)
+  * Remove math.floor calls, replaced by //
+* Corrections:
+  * BUG : Empty grid should not been editable
+  * Invalid elements' values count
+
 #### Version 4.1.4
-* 2 dec. 2026
+* 4 dec. 2026
 * Added :
   * add a toolbar to the main frame
   * Hypothesis / tags
@@ -49,14 +57,17 @@
   * Add 'Display' menu
   * 'All' strings (should be) in a single file : GUIStrings.py
   * Load and save display parameters in a json file
-* Corrections
+  * New algo. for array creation
+* Corrections:
   * Flickering effect on pygame displays
+  * BUG : remove window resize on pygame
   * BUG : Error in centering calculation
   * BUG : sudoku MUST exist before loading values from file !!!
   * BUG : accelerators still active even if associated menu item are not activated
   * BUG : invalid non empty elements in the array (confusion between value 0 and STATUS_EMPTY bit) 
   * BUG : timers still active when edit is canceled
   * BUG : invalid non-empty element count
+  * BUG : End of Hyp. display
 
 #### Version 4.1.0
 * 16 oct. 2026

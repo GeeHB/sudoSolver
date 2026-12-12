@@ -8,17 +8,16 @@
 #                       - abstract classe for GUIed sudoku solver
 #
 import copy
-import math
 import os
 import time
 from enum import IntEnum
 
 import GUIConsts
+import GUIStrings
 import GUITheme
 from element import (
     element,
     elementStatus,
-    hypColourID,
 )
 from hypColours import hypColours
 from options import options, progressMode, stats
@@ -48,10 +47,11 @@ class prevValue:
     def __init__(self, index:int, value:int | None):
         self.index_ = index
         self.value_ = value if value is not None else 0
+
     def __repr__(self)->str:
         return f"(Id:{self.index_} - val:{self.value_})"
 
-# editSel - Edition and selection inf.
+# editStatus - Edition and selection inf.
 #
 class editStatus:
     # Edition status
@@ -76,10 +76,10 @@ class editStatus:
         out:str = "editStatus = ["
         out+=f"\n - Status : {self.status_}"
         if self.editing:
-            out+="\n - edition on"
+            out+="\n - edition : on"
         out+=f"\n - currentPos : {self.currentPos_}"
         out+=f"\n - prevPos : {self.prevPos_}"
-        out+=f"\n - Selected : {'yes' if self.selected_ else 'No'}"
+        out+=f"\n - Selected : {GUIStrings.STR_YES if self.selected_ else GUIStrings.STR_NO}"
         out+="\n]"
         return out
 
@@ -94,7 +94,7 @@ class editStatus:
         self.validate()
         self.currentPos_.index = position
 
-    # the current pos is valid !
+    # The current pos is valid !
     def validate(self):
         self.prevPos_ = copy.deepcopy(self.currentPos_)
         self.status_.remove(self.EDIT_NO_REDRAW)
@@ -126,8 +126,9 @@ class editStatus:
         return (self.status_.isSet(self.EDIT_MODE_CREATION) or self.status_.isSet(self.EDIT_MODE_RESOLUTION))
     @editing.setter
     def editing(self, active: bool = True):
-        self.status_.set(self.EDIT_MODE_CREATION, active)
-        self.status_.set(self.EDIT_MODE_RESOLUTION, active)
+        if active == False :    # Can't be both 'on'
+            self.status_.set(self.EDIT_MODE_CREATION, active)
+            self.status_.set(self.EDIT_MODE_RESOLUTION, active)
 
     # Selection status
     @property
@@ -216,7 +217,6 @@ class solver:
         self.prevValues_: list[prevValue] = []   # List of prev. values during edition
 
         self.hypsColours_:hypColours = hypColours()
-        self.hypsColours_.append(hypColourID.NO_HYP)  # 'empty' hyp. list for solving process
 
         # Dimensions
         self.offsets_: tuple[int,int] = (0,0)
@@ -285,9 +285,10 @@ class solver:
         try:
             self.sudoku_.file_load(fileName, True, False)
         except UnicodeDecodeError:
+            print(f"Error in file {fileName} : Invalid encoding")
             return False
         except sudokuError as se:
-            print(f"Sudoku Error : {se.message_}")
+            print(f"Error in file {fileName} : {se}")
             return False
 
         self.setFilename(fileName)
@@ -306,6 +307,7 @@ class solver:
     #   elements :  array of elements to draw or None.
     #               if None, current sudoku will be drawn
     #   redrawBackground : if True the background will be enterely redrawn
+    #   idSelected : ID of selected ID or None if no item has to be selected
     #
     def draw(self, elements : list[element] | None = None, redrawBackground : bool = False, idSelected:int | None = None):
         if elements is None :
@@ -348,7 +350,9 @@ class solver:
 
     # Draw selected element (on edit mode)
     #
-    def _draw_selectedElement(self, selected : bool = True):
+    #   selected : True if the element is currently selected
+    #
+    def _draw_selectedElement(self, selected:bool = True):
         index:int = self.edition_.currentPos_.index
         currentElement : element =self.sudoku_[index]
         value : int | None = currentElement.num
@@ -380,8 +384,8 @@ class solver:
         self.height_ = newHeight
 
         # Compute new square sizes
-        squareW = boxWidth if boxWidth is not None else math.floor((newWidth - 2 * GUIConsts.DELTA_W) / ROW_COUNT)
-        squareH = math.floor((newHeight - 2 * GUIConsts.DELTA_H) / LINE_COUNT)
+        squareW = boxWidth if boxWidth is not None else (newWidth - 2 * GUIConsts.DELTA_W) // ROW_COUNT
+        squareH = (newHeight - 2 * GUIConsts.DELTA_H) // LINE_COUNT
 
         if squareW < GUIConsts.SQUARE_MIN or squareH < GUIConsts.SQUARE_MIN :
             self.extSquareWidth_ = GUIConsts.SQUARE_MIN
@@ -395,8 +399,8 @@ class solver:
         self.intSquareWidth_ = self.extSquareWidth_ - 2 * GUIConsts.EXT_BORDER_THICK
 
         if self.params_.center :
-            self.offsets_ = (math.floor((self.width_ - (self.extSquareWidth_ * ROW_COUNT)) / 2),
-                            math.floor((self.height_ - self.extSquareWidth_ * LINE_COUNT) / 2))
+            self.offsets_ = ((self.width_ - (self.extSquareWidth_ * ROW_COUNT)) // 2,
+                            (self.height_ - self.extSquareWidth_ * LINE_COUNT) // 2)
         else:
             self.offsets_ = (GUIConsts.DELTA_W, GUIConsts.DELTA_H)  # aligned with top left corner
 
@@ -409,6 +413,7 @@ class solver:
         self.tagWidth_ = min(self.tagWidth_, GUIConsts.TAG_MAX_SIZE)
 
     # Font size in pixels (based on theme's original size)
+    #
     def _draw_fontSize2PixelSize(self):
         self.canvasFontSize_ = int(self.theme_.canvasFont_.size * self.intSquareWidth_ / GUIConsts.SQUARE_SIDE)
 
@@ -432,7 +437,7 @@ class solver:
 
     # Update array during edition
     #
-    def _edit_updatePos(self, prevPos:pointer | None, currentPos:pointer):
+    def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
         self._draw_startUp()
 
         if prevPos is not None :
@@ -605,13 +610,6 @@ class solver:
 
         return False
 
-    # Find a single obvious value
-    #
-    #   return a boolean : found a value ?
-    #
-    def obvious_findSingleValue(self)->int:
-        return self.sudoku_.obvious_findSingleValue()
-
     #
     # Resolution
     #
@@ -638,9 +636,13 @@ class solver:
                 found = self.resolve_singleThreaded()
 
         if found:
-            self.sudoku_.found = True
+            self.sudoku_.found = True       # A solution exists !!!
+            self.sudoku_.completed = True   # ... and this solution is visible
+
             self.stats_.bruteAttempts_ = self.sudoku_.attempts
             self.stats_.bruteDuration_ = time.time() - start
+        else:
+            self.sudoku_.revert()
 
         # Finished (anyway)
         return found
@@ -671,6 +673,8 @@ class solver:
             self.sudoku_.resolve_singleThreaded()
         except reachedEndOfList:
             # Found a solution !!!
+            self.sudoku_.found = True
+            self.sudoku_.toSolution()
             return True
         except IndexError:
             # No solution found
@@ -812,8 +816,7 @@ class solver:
     # Is font italic ?
     #
     def _theme_isItalic(self, themeName:str, fontName:str)->bool:
-        italic=False
-
+        italic:bool = False
         if "italic" in GUITheme.colourThemes[themeName]["fonts"][fontName]:  # pyright: ignore[reportArgumentType, reportCallIssue]
             response:str = GUITheme.colourThemes[themeName]["fonts"][fontName]["italic"]  # pyright: ignore[reportArgumentType, reportAssignmentType, reportCallIssue, reportUnusedVariable, reportUnknownVariableType]
             italic = response in ('True', 'true', 'yes', 'Yes')

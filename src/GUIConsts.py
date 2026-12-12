@@ -11,31 +11,34 @@ TRANSP_COLOUR = (224, 224, 224)
 
 # Positions and dimensions in pixels
 #
-SQUARE_SIDE_BASE:int    = 60
-SQUARE_SIDE:int         = 60   # Initial external size of a square element
+SQUARE_SIDE_BASE:int    = 90
+SQUARE_SIDE:int         = 90   # Initial external size of a square element
 SQUARE_MIN:int          = 10   # Minimal square size
 
 DELTA_W:int             = 10   # Offsets
 DELTA_H:int             = 10
 
-EXT_BORDER_THICK:int    = 3    # Thickness of external border
+EXT_BORDER_THICK:int    = 2    # Thickness of external border
 
 # Help matrix
 #
-HELP_SPACE:int          = 80
+HELP_SPACE:int          = 40
 HELP_BORDER:int         = 2
 HELP_RATIO:int          = 2
 
+VALUES_SPACE:int        = 15
+VALUES_BORDER:int       = 10
+
 # Tags / Hypothesis
-TAG_MIN_SIZE:int        = 6     # Dims
-TAG_MAX_SIZE:int        = 20
+TAG_MIN_SIZE:int        = 9     # Dims
+TAG_MAX_SIZE:int        = 30
 TAG_PADDING:int         = 4
 TAG_BORDER:int          = 10
 
 TAG_COMBO_BORDER:int    = 6     # border in the combobox
 TAG_COMBO_HEIGHT:int    = 26
+TAG_COMBO_WIDTH:int     = 150
 TAG_COMBO_SEL_COLOUR    = (195, 195, 195)
-TAG_COMBO_NO_COLOUR_STR:str = "no tag"
 
 TAG_PANEL_HEIGHT:int    = 45
 

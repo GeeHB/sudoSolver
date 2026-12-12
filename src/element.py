@@ -45,17 +45,15 @@ class element:
         self.hyp_:int = hypColourID.NO_HYP
         self.status_:statusbits.statusBits = statusbits.statusBits(elementStatus.STATUS_EMPTY)
 
-        if not value is None:
+        if value is not None and value != 0:
             self.value_ = value
             self.status_ = statusbits.statusBits(elementStatus.STATUS_ORIGINAL | elementStatus.STATUS_SET)
-        else:
-            self.status_ = statusbits.statusBits(elementStatus.STATUS_EMPTY)   # Current status
 
     # Representation
     @override
     def __repr__(self) -> str:
         out : str = "Element:"
-        out += f"\n\t - {"Invalid" if self.isInvalid() else "Valid"}"
+        out += f"\n\t- {"Invalid" if self.isInvalid() else "Valid"}"
         out += f"\n\t- Status : {self.status_.value_}"
         out += f"\n\t- Value : {"empty" if self.status_.isSet(elementStatus.STATUS_EMPTY) else self.value_}"
         if self.solution_ is not None:
@@ -87,10 +85,13 @@ class element:
         return self.solution_ is not None and self.solution_ > 0
 
     # 'show'/set the solution for the given element
-    def revealSolution(self):
+    #
+    #   @return : element's new value
+    def revealSolution(self)->int | None:
         if self.solution_ is not None:
             self.value_ = self.solution_
             self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_OFFERED | elementStatus.STATUS_NOTIFYING | elementStatus.STATUS_MODIFIED)
+            return self.value_
 
     # show the element as an error
     #
@@ -159,7 +160,7 @@ class element:
 
     # Empty the element
     #   returns the previous value
-    def empty(self, deep : bool):
+    def empty(self, deep : bool)->int:
         self.status_.assign(elementStatus.STATUS_EMPTY)
         pValue = self.value_
         self.value_ = 0
@@ -182,9 +183,10 @@ class element:
     def isOriginal(self)->bool:
         return self.status_.isSet(elementStatus.STATUS_ORIGINAL)
     def setOriginal(self):
-        self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_ORIGINAL)
-        self.solution_ = self.value_
-        self.hypothesis = hypColourID.NO_HYP    # no more hyp. since the value is 'original'
+        if self.value_ > 0:
+            self.status_.assign(elementStatus.STATUS_SET | elementStatus.STATUS_ORIGINAL)
+            self.solution_ = self.value_
+            self.hypothesis = hypColourID.NO_HYP    # no more hyp. since the value is 'original'
 
     def isObvious(self)->bool:
         return self.status_.isSet(elementStatus.STATUS_OBVIOUS)

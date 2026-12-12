@@ -12,10 +12,12 @@ import sys
 import time
 from typing import override
 
+from GUIStrings import STR_ERROR_NO_PYGAME
+
 try :
     import pygame
 except ModuleNotFoundError:
-    print("pygame is not installed - pip install pygame | sudo apt/dnf install python(3)-pygame")
+    print(STR_ERROR_NO_PYGAME)
     sys.exit(0)
 import pygame.event
 
@@ -38,7 +40,7 @@ from pointer import (
 )
 from sharedTools import (
     statusbits,
-    systeminfos,
+    #systeminfos,
 )
 
 #
@@ -279,8 +281,7 @@ class pygameSolver(solver.solver):
         self.sElement_.moveTo(int((self.extSquareWidth_ - self.theme_.canvasFont_.size) / 2), 0)
 
         # Main window creation
-        myDict = systeminfos.getSystemInformations()
-        self.win_ = pygame.display.set_mode((self.width_, self.height_), pygame.SCALED if myDict is not None and myDict[systeminfos.KEY_WM] == systeminfos.WM_CHROMEOS else pygame.RESIZABLE )
+        self.win_ = pygame.display.set_mode((self.width_, self.height_),pygame.SCALED)
 
         pygame.display.set_caption(APP_SHORT_NAME)
 
@@ -750,8 +751,8 @@ class pygameSolver(solver.solver):
         while not self.edition_.status_.isSet(solver.editStatus.EDIT_STOP):
             # if sel. changed, erase previously selected element
             self._edit_updatePos(
-                None if self.edition_.status_.isSet(solver.editStatus.EDIT_NO_REDRAW) else self.edition_.prevPos_,
                 self.edition_.currentPos_,
+                None if self.edition_.status_.isSet(solver.editStatus.EDIT_NO_REDRAW) else self.edition_.prevPos_
             )
 
             self.edition_.validate()
@@ -825,8 +826,8 @@ class pygameSolver(solver.solver):
     # Update array during edition
     #
     @override
-    def _edit_updatePos(self, prevPos:pointer | None, currentPos:pointer):
-        solver.solver._edit_updatePos(self, prevPos, currentPos)
+    def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
+        solver.solver._edit_updatePos(self, currentPos, prevPos)
 
     # Convert colour objects from ownColour to pygameColor
     #

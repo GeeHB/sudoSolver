@@ -8,7 +8,6 @@
 #
 
 import copy
-import math
 import os
 import pathlib
 import random
@@ -39,26 +38,75 @@ class arrayComplexity(IntEnum):
     Medium = 26
     Hard = 17
 
+# List of values and associated count
+#
+#   This list only contains 9 elements which values are in [0,9]
+#
+class valueList:
+    # Construct the empty list
+    def __init__(self):
+        self.values_:list[int]=[]
+        self.clear()
+
+    # Print the whole list
+    def __repr__(self)->str:
+        out:str=""
+        index:int=1
+        for value in self.values_:
+            out+=f" [{index}] = {value} -"
+            index+=1
+        return out[1:-1]
+
+    # Access
+    def __getitem__(self, index:int)->int:
+        if index < 0 or index>=len(self.values_):
+            raise IndexError
+        return self.values_[index]
+
+    def __setitem__(self, index:int, value:int):
+        if index < 0 or index>=len(self.values_):
+            raise IndexError
+        if value < 0 or value > VALUE_MAX:
+            raise ValueError
+        self.values_[index] = value
+
+    # Iterate
+    def __iter__(self):
+        return iter(self.values_)
+
+    # Clear the list
+    def clear(self):
+        self.values_=[0 for _ in range(VALUE_MAX)]
+
 #   sudoku : A sudoku array
 #
 class sudoku(threading.Thread):
     # Construction
     def __init__(self):
-        self.fileName_:str | None = None
-        self.attempts_:int = 0
-        self.start_:float = 0.0  # Resolution start-time
-        self.elements_:list[element] = []
+        self.elements_:list[element] = []   # elements
         self.nonEmptyCount_:int = 0
         self.complexity_:arrayComplexity = arrayComplexity.Empty
         self.found_:bool = False
+        self.numbers_:valueList= valueList()   # count of each element's value
+
+        self.fileName_:str | None = None
+
+        self.attempts_:int = 0
+        self.start_:float = 0.0  # Resolution start-time
+
         random.seed()
 
     def isOk(self)->bool:
         return (len(self.elements_) == ARRAY_SIZE)
 
-    # Is array complete ?
-    def completed(self):
+    # Is the array complete ?
+    @property
+    def completed(self)->bool:
         return (self.nonEmptyCount_ == ARRAY_SIZE)
+    @completed.setter
+    def completed(self, done:bool):
+        if done:
+            self.nonEmptyCount_ = ARRAY_SIZE
 
     # Complexity (for new arrays created from scratch)
     @property
@@ -79,15 +127,18 @@ class sudoku(threading.Thread):
 
     def hasASolution(self):
         self.found = False
-        if not self.isOk():
-            return False
+        if self.isOk():
+            for elmnt in self.elements_:
+                if not elmnt.hasASolution():
+                    return False
+            self.found = True   # !!!
+        return self.found
 
-        for elmnt in self.elements_:
-            if not elmnt.hasASolution():
-                return False
-
-        self.found = True   # !!!
-        return True
+    # Save solution
+    def toSolution(self):
+        if self.isOk() and self.found:
+            for elmnt in self.elements_:
+                elmnt.solution = elmnt.num
 
     # # attempts
     @property
@@ -108,21 +159,24 @@ class sudoku(threading.Thread):
     # Create an empty array or clear currrent one
     #
     def empty(self):
-        if len(self.elements_) > 0:
-            for index in range(ARRAY_SIZE):
-                self.elements_[index].empty(deep = True) # empty the array
-        else:
-            for _ in range(ARRAY_SIZE):
-                self.elements_.append(element())    # create an empty array
+        self.elements_.clear()
+        for _ in range(ARRAY_SIZE):
+            self.elements_.append(element())    # create an empty array
+
+        self.attempts = 0
+        self.start_ = 0.0
+        self.found = False
         self.nonEmptyCount_ = 0
+        self.fileName_ = None
+        self.numbers_.clear()
 
     # Is the array empty ?
     #
     def isEmpty(self)->bool:
         if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if not self[index].isEmpty():
-                    return False
+            for elmt in self.elements_:
+                if not elmt.isEmpty():
+                    return False        # Just one non-empty is enough !
 
         self.nonEmptyCount_ = 0;
         return True  # yes (empty or not initialized)
@@ -134,9 +188,9 @@ class sudoku(threading.Thread):
     def setOriginal(self)->int:
         count:int = 0
         if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if not self[index].isOriginal():   # don't take into account empty elements !
-                    self.elements_[index].setOriginal()
+            for elmt in self.elements_:
+                if not elmt.isEmpty() and not elmt.isOriginal():   # don't take into account empty elements !
+                    elmt.setOriginal()
                     count+=1
         return count
 
@@ -148,11 +202,12 @@ class sudoku(threading.Thread):
     #   @return : Previous value
     #
     def clearAt(self, index:int, deep:bool)->int:
-        if index>=0 and index < ARRAY_SIZE:
-            pValue: int = self[index].empty(deep)
-            if pValue > 0:
+        if index in range(ARRAY_SIZE):
+            prev:int = self[index].empty(deep)
+            if prev > 0:
+                self.numbers_[prev-1]-=1    # update counter
                 self.nonEmptyCount_-=1
-            return pValue
+            return prev
 
         raise IndexError
 
@@ -161,12 +216,11 @@ class sudoku(threading.Thread):
     @property
     def nonEmpty(self)->int:
         return self.nonEmptyCount_
-
     def nonEmptyItems(self) -> int:
         self.nonEmptyCount_ = ARRAY_SIZE;
         if self.isOk():
-            for index in range(ARRAY_SIZE):
-                if self.elements_[index].isEmpty():
+            for elmt in self.elements_:
+                if elmt.isEmpty():
                     self.nonEmptyCount_-=1
         return self.nonEmptyCount_
 
@@ -235,7 +289,7 @@ class sudoku(threading.Thread):
 
     # Modify the given element's value
     #
-    def modifyAt(self, position:pointer, value:int, status:int | None = None, hypColID:hypColourID = hypColourID.NO_HYP):
+    def modifyAt(self, position:pointer, value:int, status:int | None = None, hypColID:hypColourID = hypColourID.NO_HYP, creation:bool = False):
         currentVal:int | None = self.elements_[position.index].num
 
         if value>0 :
@@ -252,6 +306,9 @@ class sudoku(threading.Thread):
             self.elements_[position.index].empty(True)
             if currentVal is not None and currentVal > 0:
                 self.nonEmptyCount_-=1  # element's value has beeen removed
+
+        if not creation:
+            self.numbers_changedValue(currentVal, value)
 
     #
     #  I O
@@ -277,8 +334,11 @@ class sudoku(threading.Thread):
 
     # Read a sudoku file (grid or temp)
     #
+    # @return : True if successfully loaded
+    #
     def _file_load(self, fileName:str, readStatus:bool = False, fileComments:list[str] | None = None)->bool:
         self.empty()    # start with empty sudoku
+        allOriginal:bool = True
         try:
             with open(fileName) as file:
                 pt:pointer = pointer(game=False)
@@ -304,11 +364,13 @@ class sudoku(threading.Thread):
                             if readStatus :
                                 details = val.split(GUIStrings.FILE_TEMP_DETAILS_SEP)
                                 if len(details) == 4 and self.setAt(pt, details[0]): # = (value, status, hyp. colour)
-                                    # val = value, status, hyp. colour, solution
                                     elmt:element = self[pt.index]
                                     elmt.status_.assign(int(details[1]))
                                     elmt.hypothesis = int(details[2])
                                     elmt.solution = int(details[3])
+
+                                    if not elmt.isOriginal():
+                                        allOriginal = False
                             else:
                                 self.setAt(pt, val)
 
@@ -319,11 +381,14 @@ class sudoku(threading.Thread):
         except FileNotFoundError:
             return False
 
-        self.modified = False
+        self.modified = not allOriginal
         self.nonEmptyItems()
+        self.numbers_update()
         return True
 
     # Load a temporay file
+    #
+    # @return : comment line or "" if none
     #
     def file_tempLoad(self)->str:
         fileName:str = self._file_tempFileName()
@@ -387,7 +452,6 @@ class sudoku(threading.Thread):
                         if saveStatus:
                             # val = value, status, hyp. colour, solution
                             line += f"{0 if el.isEmpty() else el.num}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
-                            #status = el.status_.value if el.isOriginal() else (0 if el.isEmpty() else (elementStatus.STATUS_SET + elementStatus.STATUS_MODIFIED))
                             line += f"{el.status_.value}{GUIStrings.FILE_TEMP_DETAILS_SEP}{el.hypothesis}{GUIStrings.FILE_TEMP_DETAILS_SEP}"
                             line += f"{0 if el.solution_ is None else el.solution_}"
                         else :
@@ -479,42 +543,47 @@ class sudoku(threading.Thread):
         else:
             self.complexity = compl
 
-            # Step 1 - Start from a complete (new) sudoku
-            try:
-                _ = self.resolve_singleThreaded()
-            except reachedEndOfList:
-                # Found a solution !!!
-                pass
-
-            # Step 2 : shuffle elements
-            self._new_shuffleValues()
-
-            # Step 3 : rearrange columns
-            self._new_shuffleColumns()
-
-            # Step 4: rearrange rows
-            self._new_shuffleRows();
-
-            # Step 5 : rearrange block of columns
-            self._new_shuffleColumnBlocks();
-
-            # Step 6 : rearrange block of lines
-            self._new_shuffleRowBlocks();
-
-            # Step 7 : all elements are "original"
+            # Generate a new fully original array
+            self._new()
             for index in range(ARRAY_SIZE):
                 self.elements_[index].setOriginal();
 
-            # Step 8 : remove elements according to complexite
             self._new_removeElements()
 
-            # Update non-empty elements counter
-            self.nonEmptyItems()
-
             # done
+            self.nonEmptyItems()
+            self.numbers_update()
             self.found = True
 
+        self.numbers_update()
         self.modified = False
+
+    def _new(self):
+        emptyPos:int | None = self.new_findEmptyPosition()
+        if emptyPos is not None:
+            numbers:list[int] = list(range(VALUE_MIN, VALUE_MAX + 1))
+            random.shuffle(numbers)
+
+            pos:pointer = pointer(emptyPos)
+            for number in numbers:
+                if self.checkValue(pos, number):
+                    self.modifyAt(pos, number, elementStatus.STATUS_SET, creation=True)
+
+                    if self._new():
+                        return True
+
+                    self[emptyPos].empty(True)  # Backtracking
+
+            return False
+        return True # The array is full !!!
+
+    # Find the first empty position
+    #
+    def new_findEmptyPosition(self)->int | None:
+        for index in range(ARRAY_SIZE):
+            if self[index].isEmpty():
+                return index
+        return None
 
     # Remove elements according to complexity
     #
@@ -529,115 +598,22 @@ class sudoku(threading.Thread):
 
         return clues
 
-    # _new_shuffleValues() : randomly shuffle elements' values
+    # Update count for each number
     #
-    def _new_shuffleValues(self):
-        for first in range(VALUE_MIN, VALUE_MAX + 1):
-            self._new_swapValues(first, random.randint(1, VALUE_MAX))
+    def numbers_update(self):
+        self.numbers_.clear()
+        for elmt in self.elements_:
+            if not elmt.isEmpty():
+                self.numbers_[elmt.value_ - 1]+=1
 
-    # _new_shuffleColumns() : randomly shuffle 2 columns in the same block
-    #
-    def _new_shuffleColumns(self):
-        colOff = 0
-        for _ in range(3):
-            for colID in range(3):
-                self._new_swapColumns(colID + colOff, colOff + random.randint(0, 2))
+    # An element changed its value
+    def numbers_changedValue(self, orig:int | None, dest:int | None):
+        if orig != dest:
+            if orig is not None:
+                self.numbers_[orig-1]-=1
 
-            colOff+=3;  # Next block
-
-    # _new_shuffleRows() : randomly shuffle 2 rows in the same block
-    #
-    def _new_shuffleRows(self):
-        rowOff =0
-        for _ in range(3):
-            for rowID in range(3):
-                self._new_swapRows(rowID + rowOff, random.randint(0, 2) + rowOff);
-
-            rowOff+=3;  # Next block
-
-    # _new_shuffleColumnBlocks() : randomly shuffle 2 blocks of 3 columns
-    #
-    def _new_shuffleColumnBlocks(self):
-        for blockID in range(3):
-            self._new_swapColumnBlocks(blockID, random.randint(0, 2))
-
-    # _new_shuffleRowBlocks() : randomly shuffle 2 blocks of 3 rows
-    #
-    def _new_shuffleRowBlocks(self):
-        for blockID in range(3):
-            self._new_swapRowBlocks(blockID, random.randint(0, 2))
-
-    # _new_swapValues() : Swap 2 values in the whole array
-    #
-    #  @first : value to replace by @second
-    #  @second : value to replace by @first
-    #
-    def _new_swapValues(self, first:int, second:int):
-        if first != second:
-            for index in range(ARRAY_SIZE):
-                if self.elements_[index].num == first:
-                    self.elements_[index].num = second
-                else:
-                    if self.elements_[index].num == second:
-                        self.elements_[index].num = first
-
-    # _new_swapColumns() : Swap the elements of 2 columns
-    #
-    #  @fCol : col ID to swap with @sCol
-    #  @sCol : col ID to swap with @fcol
-    #
-    def _new_swapColumns(self, fCol:int, sCol:int):
-        if fCol != sCol:
-            first:pointer = pointer()
-            second:pointer = pointer()
-
-            first.moveTo(0, fCol);
-            second.moveTo(0, sCol);
-
-            for _ in range(VALUE_MAX):
-                oValue : int | None = self.elements_[first.index].num;
-                self.elements_[first.index].num = self.elements_[second.index].num
-                self.elements_[second.index].num = oValue
-
-                # Next line
-                first.incLine();
-                second.incLine();
-
-    # _new_swapRows() : Swap the elements of 2 rows
-    #
-    #  @fRow : row ID to swap with @sRow
-    #  @sRow : row ID to swap with @fRow
-    #
-    def _new_swapRows(self, fRow:int, sRow:int):
-        if fRow != sRow:
-            first:pointer = pointer()
-            second:pointer = pointer()
-
-            first.moveTo(fRow, 0);
-            second.moveTo(sRow, 0);
-
-            for _ in range(VALUE_MAX):
-                oValue = self.elements_[first.index].num
-                self.elements_[first.index].num = self.elements_[second.index].num
-                self.elements_[second.index].num = oValue
-
-                # Next row
-                first.incRow();
-                second.incRow();
-
-    # _new_swapColumnBlocks() : Swap blocks of 3 contiguous columns
-    #
-    def _new_swapColumnBlocks(self, fColBlock:int, sColBlock:int):
-        if fColBlock != sColBlock:
-             for colID in range(3):
-                self._new_swapColumns(fColBlock * 3 + colID, sColBlock * 3 + colID);
-
-    # _new_swapRowBlocks() : Swap blocks of 3 contiguous rows
-    #
-    def _new_swapRowBlocks(self, fRowBlock:int, sRowBlock:int):
-        if fRowBlock != sRowBlock:
-             for rowID in range(3):
-                self._new_swapRows(fRowBlock * 3 + rowID, sRowBlock * 3 + rowID);
+            if dest is not None:
+                self.numbers_[dest-1]+=1
 
     # Get the list of possible values at a given position
     #
@@ -712,9 +688,12 @@ class sudoku(threading.Thread):
     #
     def edit_rejectAll(self)->int:
         count:int = 0
-        for index in range(ARRAY_SIZE):
-            if not self.elements_[index].isOriginal():
-                self.elements_[index].empty(False)  # keep solution if exists
+        prev:int = 0
+        for elmt in self.elements_:
+            if not elmt.isOriginal():
+                prev = elmt.empty(False)  # keep solution if exists
+                if prev>0:
+                    self.numbers_[prev-1]-=1
                 count+=1
 
         return count
@@ -761,12 +740,14 @@ class sudoku(threading.Thread):
             index = -1
             while id > 0 :
                 index+=1
-                if self[index].isEmpty():
+                if self[index].isEmpty() and self[index].hasASolution():
                     id-=1
             self.nonEmptyCount_+=1
 
         if index != -1 :
-            self[index].revealSolution()
+            val = self[index].revealSolution()
+            if val is not None and val>0 :
+                self.numbers_[val-1]+=1
         return index
 
     # Get an error in the current array
@@ -829,12 +810,14 @@ class sudoku(threading.Thread):
     #
     def hyp_reject(self, colFrom:int)->int:
         count:int = 0
+        prev:int = 0
         if colFrom != hypColourID.NO_HYP:
             for elmnt in self.elements_:
                 if colFrom == elmnt.hypothesis:
-                    elmnt.empty(False)  # keep soluce if any
+                    prev = elmnt.empty(False)  # keep soluce if any
+                    if prev>0:
+                        self.numbers_[prev-1]-=1
                     count+=1
-
         return count
 
     #
@@ -847,7 +830,14 @@ class sudoku(threading.Thread):
     #
     def obvious_findSingleValue(self)->int:
         res:tuple[int,int] = self.obvious_findValues(False)
-        return -1 if res[0] != 1 else res[1]
+        if res[0] != 1 :
+            return -1
+
+        val = self[res[1]].num
+        #print(f"id : {res[1]} - value : {val}")
+        if val is not None and val > 0:
+            self.numbers_[val-1]+=1
+        return res[1]
 
     # Search and set all the possible obvious values in the sudoku
     #
@@ -875,7 +865,7 @@ class sudoku(threading.Thread):
                     if -1 == id:
                         id = position.index
 
-                    if searchAll == False:
+                    if not searchAll:
                         self.nonEmptyCount_+=1
                         return (1 , position.index)      # First obvious val. found
 
@@ -890,7 +880,7 @@ class sudoku(threading.Thread):
                         if -1 == id:
                             id = foundPos
 
-                        if searchAll == False:
+                        if not searchAll:
                             self.nonEmptyCount_+=1
                             return (1 , foundPos)      # First obvious val. found
 
@@ -902,7 +892,7 @@ class sudoku(threading.Thread):
                         if -1 == id:
                             id = foundPos
 
-                        if searchAll == False:
+                        if not searchAll:
                             self.nonEmptyCount_+=1
                             return (1 , foundPos)      # First obvious val. found
 
@@ -1018,7 +1008,7 @@ class sudoku(threading.Thread):
     #
     def _obvious_setValueInRows(self, position:pointer, value:int)->int:
         # "little" squares IDs for this line
-        modID:int = math.floor(position.squareID / 3)
+        modID:int = position.squareID // 3
         if 0 == modID:
             # At the top pos
             firstSquare = tinySquare(position.squareID + tinySquare.TINY_ROW_COUNT)
@@ -1094,7 +1084,9 @@ class sudoku(threading.Thread):
         # Did we find a valid position ?
         if foundPos is not None:
             # Yes !!!
-            self.elements_[foundPos.index].setValue(value, elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING  | elementStatus.STATUS_MODIFIED)
+            self.elements_[foundPos.index].setValue(value
+                        , elementStatus.STATUS_OBVIOUS | elementStatus.STATUS_NOTIFYING  | elementStatus.STATUS_MODIFIED
+            )
             return foundPos.index
 
         # No ...
@@ -1231,6 +1223,7 @@ class sudoku(threading.Thread):
             if not elmt.isOriginal():
                 elmt.empty(deep = False)
                 self.nonEmptyCount_-=1
+        self.numbers_update()
     #
     # Method overloaded from threading.Thread
     #
@@ -1276,12 +1269,12 @@ class sudoku(threading.Thread):
         if self.isOk() :
             position:pointer = pointer(game=False)
             for _ in range(LINE_COUNT):
-                output += "\n"
+                output+="\n"
                 for _ in range(ROW_COUNT):
-                    currentElement = self.elements_[position.index]
-                    value = currentElement.solution if showSoluce else currentElement.num
-                    output += f" {"-" if (value is None or value == 0) else str(value)} "
-                    position += 1
-            output += "\n"
+                    currentElement=self.elements_[position.index]
+                    value=currentElement.solution if showSoluce else currentElement.num
+                    output+=f" {"-" if (value is None or value == 0) else str(value)} "
+                    position+=1
+            output+="\n"
         return output
 # EOF

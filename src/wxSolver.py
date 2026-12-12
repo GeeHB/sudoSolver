@@ -8,11 +8,12 @@
 #                   Fedora : sudo dnf install python3-wxpython4
 #
 import json
-import math
 import pathlib
 import sys
 from enum import IntEnum
 from typing import override
+
+from GUIStrings import STR_ERROR_NO_WXPYTHON
 
 try :
     import wx  # pyright: ignore[reportMissingTypeStubs]
@@ -20,7 +21,7 @@ try :
     from wx.core import NullFont
     #from wx.core import GUIEventLoop
 except ModuleNotFoundError:
-    print("wxPython library is not installed")
+    print(STR_ERROR_NO_WXPYTHON)
     sys.exit(0)
 
 import GUIConsts
@@ -28,6 +29,7 @@ import GUIStrings
 import GUITheme
 import helpers
 import menuConsts
+import ownExceptions
 import solver
 from element import (
     element,
@@ -304,7 +306,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self.elementFont_: wx.Font
         self.directDraw_:bool = False
         self.clientSize_: wx.Size = wx.Size(0,0)
-        self.textOffsets_: list[tuple[wx.Size,wx.Size]] = []  # for text in array (0 : element size, 1 : help size)
+        self.textOffsets_:list[tuple[wx.Size,wx.Size]] = []  # for text in array (0 : element size, 1 : help size)
 
         # Helpers
         self.helpers_:helpers.helpers = helpers.helpers()
@@ -354,11 +356,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def init_done(self):
         # a temp file ?
         if self.sudoku_.file_tempExists():
-            """
-            if wx.MessageBox(GUIStrings.STR_TEMP_EXIST, GUIStrings.STR_TEMP_FILE,
-                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.YES and self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad()):
-            """
-            if self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad()):    # always load temp file
+            try:
+                self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad())    # always load temp file
                 self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
 
                 # Hyps and associated colours
@@ -367,9 +366,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                     self.hypsPanel_.hyp_add(cols[id+1])
                 self.parent_.hyp_setList(cols)
 
-                self.sudoku_.nonEmptyItems()    # update counter
-                self._edit_countChanged(True)
+                self._edit_countChanged(False)
                 self.draw_update()
+            except ownExceptions.sudokuError as e:
+                print(f"Error in the temp file - {e}")
 
             self.sudoku_.file_tempRemove()  # no need to keep it any longer
 
@@ -378,7 +378,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def end(self):
         #if self.sudoku_.modified and not self.sudoku_.completed():
-        if not self.sudoku_.completed():
+        if not self.sudoku_.completed:
             self.sudoku_.file_tempSave(self.hypsColours_.toTemp())     # keep a copy of current array as a temp file
 
         self._notify_stop(True)
@@ -430,7 +430,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _draw_background(self):
         if self.memDC_ is not None and 0 != self.extSquareWidth_ :
-
             self.memDC_.Clear()
 
             # Sudoku
@@ -491,7 +490,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.memDC_.SelectObject(wx.NullBitmap) # Free previous bitmap if any
             self.memDC_ = None
 
-    # Draw the proposed values matrix
+    # Draw the proposed values matrix and values
     #
     def _draw_helpMatrix(self):
         if self.helpers_.showMatrix and self.memDC_ is not None and self.sudoku_.isOk():
@@ -500,10 +499,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             self.memDC_.SetFont(self.helpFont_) # use small font
 
-            y = self.helpers_.offsets_[1] + GUIConsts.EXT_BORDER_THICK
-
+            x:int = 0
+            y:int = self.helpers_.offsets_[1] + GUIConsts.EXT_BORDER_THICK
+            w:int = (self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK)
             for _ in range(3):
-                #x = self.width_ - 3 * (self.helpers_.squareWidth_ + GUIConsts.EXT_BORDER_THICK) - self.offsets_[0]   # stick to the right border
                 x = self.helpers_.offsets_[0] + GUIConsts.EXT_BORDER_THICK
                 for _ in range(3):
                     value+=1
@@ -514,8 +513,48 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         GUITheme.colourID.ID_FRAME_BK_EVEN,
                         GUITheme.colourID.ID_DEFAULT_TXT,
                         1)
-                    x+=(self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK)
-                y+=(self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK)
+                    x+=w
+                y+=w
+
+            # Draw values
+            #
+            if self.helpers_.displayCompleted:
+                radius:int = w // 2 - GUIConsts.EXT_BORDER_THICK
+                x-=2*w + GUIConsts.EXT_BORDER_THICK
+                y+=GUIConsts.VALUES_SPACE
+                start:float = 0.0
+                end:float = 90.0
+
+
+                for id, count in enumerate(self.sudoku_.numbers_):
+                    #if count == VALUE_MAX:
+                    if count > 0:
+                        self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
+                        #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_ODD].other))
+                    else:
+                        self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
+                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
+
+                    if count > 0:
+                        start = end - 40 * count
+                        if start < 0.0 : start += 360.0
+                        self.memDC_.DrawEllipticArc(x, y, 2 * radius, 2 * radius, start, end)
+
+                        self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other, 1 , wx.PENSTYLE_SOLID))
+                        #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other, wx.TRANSPARENT))
+                        self.memDC_.SetBrush(wx.TRANSPARENT_BRUSH)
+                        self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+                    else:
+                        self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+
+                    #if count == VALUE_MAX:
+                    if count > 0:
+                        value = id + 1
+                        self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
+                        self.memDC_.DrawText(str(value), x + self.textOffsets_[value-1][1].x, y + 1 + self.textOffsets_[value-1][1].y)
+
+                    y+=(w + GUIConsts.VALUES_BORDER)
 
             self.memDC_.SetFont(self.elementFont_)
 
@@ -530,13 +569,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _draw_newClientSize(self, newWidth:int, newHeight:int, boxWidth:int | None = None):
         if self.helpers_.showMatrix:
-            boxWidth = math.floor((newWidth - 2 * GUIConsts.DELTA_W - GUIConsts.HELP_SPACE) / (ROW_COUNT + 2))
+            boxWidth = (newWidth - 2 * GUIConsts.DELTA_W - GUIConsts.HELP_SPACE) // (ROW_COUNT + 2)
             solver.solver._draw_newClientSize(self, newWidth, newHeight, boxWidth)
-            self.helpers_.squareWidth_ = math.floor(self.intSquareWidth_/GUIConsts.HELP_RATIO)
+            self.helpers_.squareWidth_ = self.intSquareWidth_ // GUIConsts.HELP_RATIO
 
-            # update vertical offset
+            # Update vertical offset
             if self.params_.center :
-                self.offsets_ = (GUIConsts.DELTA_W + math.floor((self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) / 2), self.offsets_[1])
+                self.offsets_ = (GUIConsts.DELTA_W + (self.width_ - GUIConsts.HELP_SPACE - self.extSquareWidth_ * (2 + ROW_COUNT)) // 2,
+                    self.offsets_[1])
 
             # Help matrix position
             self.helpers_.offsets_ = (self.offsets_[0] + ROW_COUNT * self.extSquareWidth_ + GUIConsts.HELP_SPACE, self.offsets_[1] + GUIConsts.HELP_SPACE)
@@ -591,7 +631,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         # Hypothesis/Tag ?
         if hypColID != hypColourID.NO_HYP:
-            #self._draw_singleElementTag(self.memDC_, x, y, hypColourID)
             self.hypsPanel_.drawTag(self.memDC_,
                 self.theme_[hypColID + GUITheme.colourID.ID_TAG_1 - 1],
                 x + self.intSquareWidth_ - GUIConsts.TAG_PADDING,
@@ -669,7 +708,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             case _:
                 pass
 
-        self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+        self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
     # Cancel
     #
@@ -701,21 +740,24 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.sudoku_.nonEmptyItems()
         self.parent_.countChanged(self.sudoku_.nonEmpty)
 
-        if self.sudoku_.completed():
+        if self.sudoku_.completed:
             self._timer_start(GUIConsts.TIMER_ID_COMPLETED)
 
     # Start edition or resolution
     #
     def _edit_createOrResolve(self, create:bool, row:int | None = None, line:int | None = None):
-        if self.sudoku_.completed():
+        if self.sudoku_.completed:
             return  # nothing to do if already finished
 
         if create:
             self.edition_.creating = True
             self.parent_.modeChanged(wxEditionMode.MODE_CREATION)
         else:
-            self.edition_.manualSolving = True
-            self.parent_.modeChanged(wxEditionMode.MODE_RESOLUTION)
+            if not self.sudoku_.isEmpty():
+                self.edition_.manualSolving = True
+                self.parent_.modeChanged(wxEditionMode.MODE_RESOLUTION)
+            else:
+                return  # User can't edit empty sudokus
 
         if row is not None and line is not None:    # selected item has just been clicked (or not)
             self.edition_.currentPos_.moveTo(line,row)
@@ -746,7 +788,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self._edit_stop()
         self._hyp_updateNonEmptyCount()
 
-        self.draw_update()
+        #self.draw_update()
 
 
     # Start edition mode
@@ -757,7 +799,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         if creationMode:
             self.parent_.hyp_onClear()
-
             if self.sudoku_.modified:
                 if wx.MessageBox(GUIStrings.STR_MODIFIED_ARRAY, GUIStrings.STR_CREATE,
                         wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO:
@@ -787,11 +828,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         else:
             self.edition_.selected = False
 
-        if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+        if self.helpers_.redrawAll:
             self.draw() # First time display without blinking !!!
 
         if not self.helpers_.showColAndLine:
             self._timer_start(GUIConsts.TIMER_ID_SELECTED)
+
+        if len(self.hypsColours_)>1:
+            self.parent_.hyp_action(wxHypAction.ACTION_LIST_SET, self.hypsColours_.toList())
 
         self._draw_selectionBlink()
         self._draw_helpMatrix_ex()
@@ -808,9 +852,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._notify_stop()
             self._timer_stop()      # Stop all timers
 
-            self.edition_.editing = False
-
-            if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+            if self.helpers_.redrawAll:
                 self.draw() # redraw the whole matrix
                 self._draw_helpMatrix_ex()
             else:
@@ -832,11 +874,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Update array during edition
     #
     @override
-    def _edit_updatePos(self, prevPos:pointer | None, currentPos:pointer):
-        if self.helpers_.showColAndLine or self.helpers_.highLightValue:
+    def _edit_updatePos(self, currentPos:pointer, prevPos:pointer | None = None):
+        if self.helpers_.redrawAll:
+            if self._timer_isSet(GUIConsts.TIMER_ID_SELECTED):
+                self._timer_reset(GUIConsts.TIMER_ID_SELECTED)
+                self.edition_.selected = False
             self.draw() # redraw the whole matrix
 
-        super()._edit_updatePos(prevPos, currentPos)
+        super()._edit_updatePos(currentPos, prevPos)
 
         self._draw_helpMatrix_ex()
 
@@ -856,10 +901,13 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Create a new or empty array
     #
-    def _file_New(self, menuId:int):
+    def _file_new(self, menuId:int):
         if not self.edition_.editing:   # accelerators still active even when associated menu items are disabled !
-            if self.edition_.modified and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_NEW,
-                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO:
+            if (self.edition_.modified
+                and not self.sudoku_.completed
+                and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_NEW,
+                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO
+            ):
                     return
 
             match menuId:
@@ -881,8 +929,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Load an array
     #
     def _file_open(self):
-        if self.edition_.modified and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_LOAD,
-                    wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO:
+        if (not self.sudoku_.completed
+            and self.edition_.modified
+            and wx.MessageBox(GUIStrings.STR_NOT_SAVED, GUIStrings.STR_LOAD,
+                    wx.ICON_QUESTION | wx.YES_NO, self) == wx.NO
+        ):
                 return
 
         with wx.FileDialog(self, GUIStrings.STR_LOAD, wildcard=GUIStrings.STR_WILDCARD,
@@ -906,7 +957,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         wx.ICON_EXCLAMATION | wx.OK, self)
             return
 
-        if self.sudoku_.completed():
+        if self.sudoku_.completed:
             wx.MessageBox(GUIStrings.STR_FINISHED_ARRAY, GUIStrings.STR_SAVE,
                         wx.ICON_EXCLAMATION | wx.OK, self)
             return
@@ -943,7 +994,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # User select an hyp. colour in the combo
     def help_onComboSelect(self, event: wx.CommandEvent):
-        #index:int = self.hypsCombo_.GetSelection()  # pyright: ignore[reportAssignmentType]
         match event.GetString():
             case GUIStrings.STR_HELP_OFFER:
                 self._help_offerValue()
@@ -972,14 +1022,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             wx.MessageBox(GUIStrings.STR_HELP_ARRAY_FULL, GUIStrings.STR_HELP_OFFER,
                         wx.ICON_EXCLAMATION | wx.OK, self)
         else:
-            if self.helpers_.showColAndLine :
-                self._edit_updatePos(self.edition_.currentPos_, pointer(pos))
-            else:
-                self.draw_update()
-                self._notify_start()
-
+            self._notify_start()
             self.edition_.moveTo(pos)
             self._edit_countChanged()
+
+            if self.helpers_.redrawAll:
+                self._edit_updatePos(pointer(pos), self.edition_.currentPos_)
+            else:
+                self.draw_update()
 
     # Show a single randomly choosen error (if any)
     def _help_randomError(self):
@@ -1005,7 +1055,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Hypothesis and tags
     #
 
-    def _hyp_hide(self):
+    def _hyp_init(self):
+        self.hypsColours_.clear()
         self.parent_.hyp_action(wxHypAction.ACTION_LIST_CLEAR)
         self.parent_.modeChanged(wxEditionMode.MODE_NONE)
 
@@ -1021,8 +1072,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.hypsPanel_.hyp_add(colID, added)
 
             curElmnt:element = self.sudoku_[self.edition_.currentPos_.index]
-            if not curElmnt.isEmpty() and not curElmnt.isOriginal() :
-                curElmnt.hypothesis =colID   # Current element is set to the new hyp.
+            if (not curElmnt.isEmpty()
+                and not curElmnt.isOriginal()
+                and wx.MessageBox(GUIStrings.STR_HYP_CURRENT_POS, GUIStrings.STR_HYP_SET,
+                        wx.ICON_QUESTION | wx.YES_NO, self) == wx.YES):
+                curElmnt.hypothesis = colID   # Current element is set to the new hyp.
 
             self.SetFocusIgnoringChildren()     # canvas keep keyboard focus
             return self.hypsColours_.toList()
@@ -1039,10 +1093,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
             if position is not None:
                 self.edition_.moveTo(position)
-                self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+                self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
             self.parent_.hyp_onReject(self.hypsColours_.toList())
-            self.draw_update()
+
+            if self.helpers_.showColAndLine:
+                self._edit_updatePos(self.edition_.currentPos_)
+            else:
+                self.draw_update()
         return count
 
     # Update setted elements count
@@ -1057,11 +1115,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if id > 1:
             count = self.sudoku_.hyp_accept(self.hypsColours_.getColIDAt(id-1), self.hypsColours_.getColIDAt(id-2))
             self.hypsColours_.pop() # current colour merged with prev.
-
             self.parent_.hyp_onValidate(self.hypsColours_.toList())
+            self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
-            self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
-            self.draw_update()
+            if not self.helpers_.redrawAll:
+                self.draw_update()
         return count
 
     #
@@ -1089,6 +1147,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_MATRIX, menuConsts.IDS_DISPLAY_HELP_MATRIX)
         displayMenu.Check(menuConsts.ID_DISPLAY_HELP_MATRIX, self.helpers_.showMatrix)
+
+        displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COMPLETED, menuConsts.IDS_DISPLAY_HELP_COMPLETED)
+        displayMenu.Check(menuConsts.ID_DISPLAY_HELP_COMPLETED, self.helpers_.showMatrix and self.helpers_.displayCompleted)
+        displayMenu.AppendSeparator()
 
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COL_LINE, menuConsts.IDS_DISPLAY_HELP_COL_LINE)
         displayMenu.Check(menuConsts.ID_DISPLAY_HELP_COL_LINE, self.helpers_.showColAndLine)
@@ -1205,19 +1267,20 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         # From the contextual menu ?
         if self._menu_handleContextualItems(menuId):
-            self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+            self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
             return
 
         # Other menu items
         match menuId:
             case menuConsts.ID_CREATE_EMPTY | menuConsts.ID_CREATE_EASY | menuConsts.ID_CREATE_MEDIUM | menuConsts.ID_CREATE_HARD :
-                self._hyp_hide()
-                self._file_New(menuId)
+                if not self.edition_.editing:
+                    self._hyp_init()
+                    self._file_new(menuId)
             case wx.ID_OPEN:
-                self._hyp_hide()
+                self._hyp_init()
                 self._file_open()
             case wx.ID_SAVE:
-                self._hyp_hide()
+                self._hyp_init()
                 self._file_save()
 
             case menuConsts.ID_DISPLAY_CENTER:
@@ -1231,6 +1294,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self.helpers_.showMatrix = not self.helpers_.showMatrix
                 self._draw_newClientSize(self.width_, self.height_)     # compute new dims
                 self._theme_fontChanged()
+                self.draw_update()
+
+                self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COMPLETED, self.helpers_.showMatrix)
+
+            case menuConsts.ID_DISPLAY_HELP_COMPLETED:
+                self.helpers_.displayCompleted = not self.helpers_.displayCompleted
                 self.draw_update()
 
             case menuConsts.ID_DISPLAY_HELP_COL_LINE:
@@ -1299,6 +1368,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         #state : bool = not editOn
         state : bool = True
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_MATRIX, state)
+        self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COMPLETED, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COL_LINE, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_NUMBER, state)
 
@@ -1331,7 +1401,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 case solver.ownZone.ZONE_ARRAY:
                     self.edition_.validate()
                     if  self.edition_.currentPos_.moveTo(pos=(newPos[1], newPos[2])):   # click on the array
-                        self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+                        self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
                 case solver.ownZone.ZONE_HELP_MATRIX:
                     value:int = 1 + 3 * newPos[2] + newPos[1]   # Value in the help matrix
@@ -1347,55 +1417,65 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Double click with left button -> start edition or resolution
     #
     def _mouse_onLButtonDblClick(self, event:wx.MouseEvent):
-        if self.sudoku_.isOk() and not self.sudoku_.completed() and not self.edition_.editing :
+        if (self.sudoku_.isOk()
+            and not self.sudoku_.completed
+            and not self.edition_.editing
+        ):
             clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY:
-                dlg = wx.MessageDialog(
-                    self,
-                    GUIStrings.STR_EDIT_OR_SOLVE,
-                    GUIStrings.STR_EDITION,
-                    wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
-                )
 
-                dlg.SetYesNoLabels(menuConsts.IDS_SOLVE_RESOLVE, GUIStrings.STR_EDIT)  # pyright: ignore[reportUnknownMemberType]
-                result = dlg.ShowModal()
+                if self.sudoku_.isEmpty():
+                    self._edit_createOrResolve(create = True, row = clickPos[1], line = clickPos[2])
+                else:
+                    dlg = wx.MessageDialog(
+                        self,
+                        GUIStrings.STR_EDIT_OR_SOLVE,
+                        GUIStrings.STR_MODIFICATION,
+                        wx.YES_NO | wx.CANCEL | wx.ICON_QUESTION
+                    )
 
-                match result:
-                    case wx.ID_YES:
-                        self._edit_createOrResolve(create = False, row = clickPos[1], line = clickPos[2])
-                    case wx.ID_NO:
-                        self._edit_createOrResolve(create = True, row = clickPos[1], line = clickPos[2])
-                    case _:
-                        pass
+                    dlg.SetYesNoLabels(menuConsts.IDS_SOLVE_RESOLVE, GUIStrings.STR_EDIT)  # pyright: ignore[reportUnknownMemberType]
+                    result = dlg.ShowModal()
 
-                dlg.Destroy()
+                    match result:
+                        case wx.ID_YES:
+                            self._edit_createOrResolve(create = False, row = clickPos[1], line = clickPos[2])
+                        case wx.ID_NO:
+                            self._edit_createOrResolve(create = True, row = clickPos[1], line = clickPos[2])
+                        case _:
+                            pass
+
+                    dlg.Destroy()
 
     # User press middle button
     #
-    def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.sudoku_.isOk():
-            print(self.sudoku_.toStr(True))
+            #print(self.sudoku_.toStr(True))
+            print(self.sudoku_.numbers_)
         else:
             print("Empty")
         """
-        newPos: tuple[int,int] = self._mouse_translatePosition(pos=(event.x, event.y))
+        newPos: tuple[int, int,int] = self._mouse_translatePosition(pos=(event.x, event.y))
         print(f"Position : {newPos}")
-        if newPos[0] != -1 :
+        if newPos[0] == solver.ownZone.ZONE_ARRAY :
             position:pointer = pointer()
-            position.moveTo(pos=newPos)
-            print(self.sudoku_.elements_[position.index()])
+            position.moveTo(pos=(newPos[1], newPos[2]))
+            print(self.sudoku_[position.index])
+        """
 
         event.Skip()  # Allow other handlers to process the key
-        """
 
     # User pressed the right button => display contextual menu
     #
-    def _mouse_onRButtonUp(self, event:wx.MouseEvent):
+    def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    #def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.edition_.editing and self.helpers_.showMatrix:
             self.edition_.validate()
-            clickPos : tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
+            clickPos:tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
             if clickPos[0] == solver.ownZone.ZONE_ARRAY and self.edition_.currentPos_.moveTo(pos=(clickPos[1], clickPos[2])):
-                self._edit_updatePos(self.edition_.prevPos_, self.edition_.currentPos_)
+                self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
             if self.sudoku_[self.edition_.currentPos_.index].isChangeable():
                 # possible values
@@ -1429,9 +1509,13 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             elementWidth = self.helpers_.squareWidth_ + 2 * GUIConsts.EXT_BORDER_THICK
             matrixWidth:int = 3 * elementWidth
 
-            if pos[0] >= self.helpers_.offsets_[0] and pos[1] >= self.helpers_.offsets_[1] and pos[0] < (self.helpers_.offsets_[0] + matrixWidth) and pos[1] < (self.helpers_.offsets_[1] + matrixWidth):
-                return (solver.ownZone.ZONE_HELP_MATRIX, math.floor((pos[0] - self.helpers_.offsets_[0]) / elementWidth),
-                    math.floor((pos[1] - self.helpers_.offsets_[1]) / elementWidth))
+            if (pos[0] >= self.helpers_.offsets_[0]
+                and pos[1] >= self.helpers_.offsets_[1]
+                and pos[0] < (self.helpers_.offsets_[0] + matrixWidth)
+                and pos[1] < (self.helpers_.offsets_[1] + matrixWidth)
+            ):
+                return (solver.ownZone.ZONE_HELP_MATRIX, (pos[0] - self.helpers_.offsets_[0]) // elementWidth,
+                    (pos[1] - self.helpers_.offsets_[1]) // elementWidth)
 
         return ret
 
@@ -1507,11 +1591,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             if GUIStrings.STR_PARAMS_CENTER in parameters :
                 self.params_.center = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_CENTER])
 
-            if GUIStrings.STR_PARAMS_COMPLETE in parameters :
-                self.helpers_.autoComplete = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COMPLETE])
-
             if GUIStrings.STR_PARAMS_SHOW_MATRIX in parameters :
                 self.helpers_.showMatrix = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX])
+
+            if GUIStrings.STR_PARAMS_COMPLETED in parameters :
+                self.helpers_.displayCompleted = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COMPLETED]) and self.helpers_.showMatrix
 
             if GUIStrings.STR_PARAMS_COL_LINE in parameters :
                 self.helpers_.showColAndLine = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_COL_LINE])
@@ -1525,8 +1609,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         parameters[GUIStrings.STR_PARAMS_THEME] = self.theme_.name
         parameters[GUIStrings.STR_PARAMS_CENTER] = GUIStrings.STR_YES if self.params_.center else GUIStrings.STR_NO
-        parameters[GUIStrings.STR_PARAMS_COMPLETE] = GUIStrings.STR_YES if self.helpers_.autoComplete else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_SHOW_MATRIX] = GUIStrings.STR_YES if self.helpers_.showMatrix else GUIStrings.STR_NO
+        parameters[GUIStrings.STR_PARAMS_COMPLETED] = GUIStrings.STR_YES if self.helpers_.displayCompleted else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_COL_LINE] = GUIStrings.STR_YES if self.helpers_.showColAndLine else GUIStrings.STR_NO
         parameters[GUIStrings.STR_PARAMS_HILITE_VALUE] = GUIStrings.STR_YES if self.helpers_.highLightValue else GUIStrings.STR_NO
 
@@ -1559,7 +1643,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #
     def _obvious_findSingleValue(self, showDlg:bool)->bool:
         if self.sudoku_.isOk() :
-            id = self.obvious_findSingleValue()
+            id = self.sudoku_.obvious_findSingleValue()
             if id != -1 :
                 self.edition_.moveTo(id)
                 self._edit_countChanged()
@@ -1596,7 +1680,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             if self.resolve():
                 self.parent_.countChanged(self.sudoku_.nonEmpty)
                 self.draw_update()
-                self._resolve_showStats()
+                self._resolve_showStats(False)
             else:
                 wx.MessageBox(GUIStrings.STR_NO_SOLUTION, APP_SHORT_NAME, wx.ICON_INFORMATION | wx.OK, self)
 
@@ -1616,7 +1700,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                         title=GUIStrings.STR_SOLVE_SEARCH,
                         size=wx.Size(250, 100),
                         style=wx.DEFAULT_DIALOG_STYLE & ~(wx.RESIZE_BORDER | wx.MINIMIZE_BOX))
-        wx.StaticText(dlg, label=GUIStrings.STR_SOLVE_SEARCHING, pos=wx.Point(50, 100))
+        wx.StaticText(dlg, label=GUIStrings.STR_SOLVE_SEARCHING, pos=wx.Point(150, 100))
         dlg.CentreOnParent()
         dlg.Show()
 
@@ -1636,11 +1720,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     @override
     def _resolve_showStats(self, byUser:bool = True):
         if not byUser:
-            wx.MessageBox(f"{GUIStrings.STR_FOUND_A_SOLUTION}:\n\t in {round(self.stats_.bruteDuration_,2)} sec.\n\t with {self.stats_.bruteAttempts_} attempt(s)",
-                GUIStrings.STR_SOLUTION, wx.ICON_INFORMATION | wx.OK, self)
+            wx.MessageBox(
+                f"{GUIStrings.STR_FOUND_A_SOLUTION}:\n\t in {round(self.stats_.bruteDuration_,2)} sec.\n\t with {self.stats_.bruteAttempts_} attempt(s)",
+                GUIStrings.STR_CONGRATULATIONS, wx.ICON_INFORMATION | wx.OK, self)
         else:
             wx.MessageBox(GUIStrings.STR_FOUND_SOLUTION,
-                GUIStrings.STR_SOLUTION, wx.ICON_INFORMATION | wx.OK, self)
+                GUIStrings.STR_CONGRATULATIONS, wx.ICON_INFORMATION | wx.OK, self)
 
 
     #
@@ -1706,7 +1791,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 basicColour.b,
                 basicColour.a)
 
-            if basicColour.l != 0:
+            if basicColour.l != 0:  # Change ligthness ?
                 self.theme_[id].other = self.theme_[id].other.ChangeLightness(100 + basicColour.l)
 
     # Set a new font (new name or new size)
@@ -1715,7 +1800,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self._draw_fontSize2PixelSize()
 
             # small font size
-            self.helpers_.fontSize_ = math.floor(self.canvasFontSize_ / GUIConsts.HELP_RATIO)
+            self.helpers_.fontSize_ = self.canvasFontSize_ // GUIConsts.HELP_RATIO
 
             self.memDC_.SetFont(NullFont)
             self.elementFont_ = wx.Font(pointSize=self.canvasFontSize_,
@@ -1736,8 +1821,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             self.textOffsets_.clear()       # (re)compute offsets to center texts in array and help matrix
             for index in range(VALUE_MAX):
                 dims = self.memDC_.GetTextExtent(f"{index+1}")
-                realOffset = wx.Size(math.floor((self.intSquareWidth_ - dims.width) / 2), math.floor((self.intSquareWidth_ - dims.height) / 2))
-                smallOffset = wx.Size(math.floor(realOffset.x/GUIConsts.HELP_RATIO), math.floor(realOffset.y/GUIConsts.HELP_RATIO))
+                realOffset = wx.Size((self.intSquareWidth_ - dims.width) // 2, (self.intSquareWidth_ - dims.height) // 2)
+                smallOffset = wx.Size(realOffset.x // GUIConsts.HELP_RATIO, realOffset.y // GUIConsts.HELP_RATIO)
                 self.textOffsets_.append((realOffset, smallOffset))
 
     # Get elements text and bk colours for edition or creation
@@ -1788,6 +1873,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def _timer_isSet(self, id:int)->bool:
         return self.timers_[id].isSet()
 
+    # stop and restart
+    def _timer_reset(self, id:int):
+        self._timer_stop(id)
+        self._timer_start(id)
+
     def _timer_start(self, id:int):
         self.timers_[id].start()
 
@@ -1814,9 +1904,8 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
     # Construction
     def __init__(self, parent:wx.ToolBar, canvas: wxSolverCanvas):
         super().__init__(parent, id=wx.ID_ANY, pos=wx.DefaultPosition,
-            size=wx.Size(120, -1),style=wx.CB_READONLY )
+            size=wx.Size(GUIConsts.TAG_COMBO_WIDTH, -1),style=wx.CB_READONLY )
 
-        #self.parent_:wxOwnPanel = parent
         self.canvas_:wxSolverCanvas = canvas
         self.hyps_:list[wxOwnComboData] = []    # no colours at startup !
 
@@ -1825,7 +1914,7 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
         self.Clear()
         self.hyps_.clear()
 
-        data = wxOwnComboData(id=0, colour=GUITheme.ownColour(rgb=(255,255,255)))   # No hyp / No Colour
+        data = wxOwnComboData(id=0, colour=GUITheme.ownColour())   # No hyp / No Colour
         self.hyps_.append(data)
         self.Append(f"{data.id_}", data)  # pyright: ignore[reportUnknownMemberType]
 
@@ -1880,7 +1969,11 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
                 # Draw a small colored rectangle
                 dc.SetBrush(wx.Brush(colour=col))
                 dc.SetPen(wx.Pen(col, 1))
-                dc.DrawRectangle(r.x + GUIConsts.TAG_COMBO_BORDER, r.y + GUIConsts.TAG_COMBO_BORDER, r.width - 2 * GUIConsts.TAG_COMBO_BORDER, boxSize)
+                dc.DrawRectangle(r.x + GUIConsts.TAG_COMBO_BORDER
+                    , r.y + GUIConsts.TAG_COMBO_BORDER,
+                    r.width - 2 * GUIConsts.TAG_COMBO_BORDER,
+                    boxSize
+                )
             else:
                 # if not a color draw text ...
                 dc.SetFont(self.GetFont())
@@ -1891,7 +1984,7 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
                     dc.SetTextForeground(wx.WHITE)
                 else:
                     dc.SetTextForeground(col)
-                dc.DrawLabel(GUIConsts.TAG_COMBO_NO_COLOUR_STR,
+                dc.DrawLabel(GUIStrings.STR_HYP_NONE,
                                 wx.Rect(textPosX, r.y, r.width - textPosX, r.height),
                                 wx.ALIGN_LEFT | wx.ALIGN_CENTER_VERTICAL)
 
@@ -1907,7 +2000,7 @@ class wxOwnCombo(wx.adv.OwnerDrawnComboBox):
     def OnMeasureItem(self, item:int):
         return GUIConsts.TAG_COMBO_HEIGHT
 
-    # Item's height
+    # Item's width
     def OnMeasureItemWidth(self, item:int):
         return -1  # use default width
 
@@ -1972,10 +2065,15 @@ class wxSolverFrame(wxMainFrame):
         self.hypsCombo_ = wxOwnCombo(self.toolBar_, self.canvas_)
         self.toolBar_.AddControl(self.hypsCombo_, menuConsts.IDS_TIP_HYP_COMBO)
 
-        self.toolBar_.AddTool(menuConsts.ID_HYP_VALIDATE, menuConsts.IDS_HYP_VALIDATE, wx.ArtProvider.GetBitmap(wx.ART_ADD_BOOKMARK, wx.ART_TOOLBAR),  # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_HYP_VALIDATE)
-        self.toolBar_.AddTool(menuConsts.ID_HYP_REJECT, menuConsts.IDS_HYP_REJECT, wx.ArtProvider.GetBitmap(wx.ART_UNDO, wx.ART_TOOLBAR),  # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_HYP_REJECT)
+        self.toolBar_.AddTool(menuConsts.ID_HYP_VALIDATE                        # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                    , menuConsts.IDS_HYP_VALIDATE
+                    , wx.ArtProvider.GetBitmap(wx.ART_ADD_BOOKMARK, wx.ART_TOOLBAR)         # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                    , menuConsts.IDS_TIP_HYP_VALIDATE
+                   )
+        self.toolBar_.AddTool(menuConsts.ID_HYP_REJECT                          # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                    , menuConsts.IDS_HYP_REJECT
+                    , wx.ArtProvider.GetBitmap(wx.ART_UNDO, wx.ART_TOOLBAR)     # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                    , menuConsts.IDS_TIP_HYP_REJECT)
         self.toolBar_.AddSeparator()
 
         # Help
@@ -1994,10 +2092,14 @@ class wxSolverFrame(wxMainFrame):
         self.toolBar_.AddSeparator()
 
         # End edition / creation
-        self.toolBar_.AddTool(menuConsts.ID_EDIT_END, menuConsts.IDS_EDIT_END, wx.ArtProvider.GetBitmap(wx.ART_QUIT, wx.ART_TOOLBAR),    # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_EDIT_END)
-        self.toolBar_.AddTool(menuConsts.ID_EDIT_CANCEL, menuConsts.IDS_EDIT_CANCEL, wx.ArtProvider.GetBitmap(wx.ART_DEL_BOOKMARK, wx.ART_TOOLBAR),    # pyright: ignore[reportCallIssue, reportUnknownMemberType, reportArgumentType]
-                   menuConsts.IDS_TIP_EDIT_CANCEL)
+        self.toolBar_.AddTool(menuConsts.ID_EDIT_END        # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                        , menuConsts.IDS_EDIT_END
+                        , wx.ArtProvider.GetBitmap(wx.ART_QUIT, wx.ART_TOOLBAR)    # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                        , menuConsts.IDS_TIP_EDIT_END)
+        self.toolBar_.AddTool(menuConsts.ID_EDIT_CANCEL         # pyright: ignore[reportCallIssue, reportUnknownMemberType]
+                        , menuConsts.IDS_EDIT_CANCEL
+                        , wx.ArtProvider.GetBitmap(wx.ART_DEL_BOOKMARK, wx.ART_TOOLBAR)    # pyright: ignore[reportUnknownMemberType, reportArgumentType]
+                        , menuConsts.IDS_TIP_EDIT_CANCEL)
 
         self.toolBar_.Realize()  # don't forget !!!
 
@@ -2079,7 +2181,6 @@ class wxSolverFrame(wxMainFrame):
     # User choose an help item in the combo
     def _hyp_onComboSelect(self, event: wx.CommandEvent):
         index:int = self.hypsCombo_.GetSelection()  # pyright: ignore[reportAssignmentType]
-
         if index != wx.NOT_FOUND:
             data:wxOwnComboData | None = self.hypsCombo_.GetClientData(index)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
             if data is not None and isinstance(data, wxOwnComboData) and data.id_ != 0 :  # pyright: ignore[reportUnknownMemberType]

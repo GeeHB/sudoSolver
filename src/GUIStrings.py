@@ -48,7 +48,7 @@ COMMENT_DETAILS = 'Show sudokus during the resolution process'
 # Use wxPython library as GUI
 ARG_WX_S = '-wx'
 ARG_WX = '--wxPython'
-COMMENT_WX = 'Use wkPython for drawings and GUI'
+COMMENT_WX = 'Use of wkPython library for drawings and GUI'
 
 #
 #  Files & folders
@@ -59,8 +59,8 @@ FOLDER_ASSETS = '../assets'
 
 # File management
 #
-FILE_VALUE_SEPARATOR:str = ','  # Value separator in files
-FILE_COMMENTS:str = '#'  # Comment lines start with
+FILE_VALUE_SEPARATOR:str = ','   # Value separator in files
+FILE_COMMENTS:str = '#'          # Comment lines start with
 FILE_EXTENSION:str = '.txt'
 FILE_EXPORT_EXTENSION:str = '.solution'  # A solution sudoku file
 
@@ -78,6 +78,7 @@ STR_LOAD:str = 'Open sudoku'
 STR_NEW:str = 'New sudoku'
 STR_SAVE:str = 'Save sudoku'
 STR_EDITION:str = 'Sudoku edition'
+STR_MODIFICATION:str = 'Modify a sudoku'
 STR_EMPTY:str= 'empty'
 
 STR_EDIT:str = 'Edit'
@@ -89,7 +90,8 @@ STR_NOT_SAVED:str = f"Current content has not been saved.\n{STR_PROCEED}"
 STR_SAVE_SUCCESS:str= 'Current sudoku successfully saved as'
 
 STR_SOLUTION:str = 'Solution'
-STR_FOUND_SOLUTION:str = 'Congratulations.\n\tOne solution found for this array.'
+STR_CONGRATULATIONS:str = 'Congratulations'
+STR_FOUND_SOLUTION:str = 'One solution found for this array'
 STR_FOUND_A_SOLUTION:str = 'Found a solution'
 STR_NO_SOLUTION:str = 'No solution found for this array'
 
@@ -106,9 +108,9 @@ STR_CANCEL_LOOSE_CHANGES:str = f"All changes will be lost.\n{STR_PROCEED}"
 STR_DISPLAY_MENU:str = 'Display'
 STR_DISPLAY_CENTER:str = 'Center array'
 STR_DISPLAY_HELP_MATRIX:str = 'Show help matrix'
+STR_DISPLAY_HELP_COMPLETED:str= 'Display numbers when complete'
 STR_DISPLAY_HELP_COL_LINE:str = 'Show column and line'
 STR_DISPLAY_HELP_NUMBER:str = 'Hightlight selected number'
-STR_DISPLAY_AUTO_COMPLETE:str= 'Auto-complete with obvious values'
 STR_DISPLAY_THEMES:str = 'Themes'
 
 # Creation menu
@@ -136,6 +138,7 @@ STR_SOLVE_RESOLVE_MULTI:str= 'Multi-threaded'
 STR_SOLVE_REVERT:str =  'Revert'
 
 # Hypothesis and tags
+STR_HYP_NONE:str = 'no hypothesis'
 STR_TIP_HYP_COMBO:str = 'List of colored hyptothesis'
 
 STR_HYP_VALIDATE:str =  'Validate'
@@ -143,6 +146,9 @@ STR_TIP_HYP_VALIDATE:str = 'Validate current colored hyptothesis'
 
 STR_HYP_REJECT:str =  'Reject'
 STR_TIP_HYP_REJECT:str = 'Reject the current hyptothesis'
+
+STR_HYP_SET:str = 'Set a new hyupothesis'
+STR_HYP_CURRENT_POS:str = 'Apply to the current position ?'
 
 STR_EDIT_END:str =  STR_CREATE_DONE
 STR_TIP_EDIT_END:str = 'End and validate edition'
@@ -189,6 +195,8 @@ STR_HELP_FOUND_ERRORS:str = 'errors were found.'
 #
 
 STR_ERROR_INVALID_PYTHON_VER:str = 'Invalid python version. Expected min. release'
+STR_ERROR_NO_WXPYTHON:str = 'wxPython library is not installed'
+STR_ERROR_NO_PYGAME:str = 'pygame is not installed - pip install pygame | sudo apt/dnf install python(3)-pygame'
 
 #
 #  Parameters
@@ -199,7 +207,7 @@ STR_NO:str = 'no'
 
 STR_PARAMS_THEME:str = 'theme'
 STR_PARAMS_CENTER:str = 'center'
-STR_PARAMS_COMPLETE:str = 'auto_complete'
+STR_PARAMS_COMPLETED:str = 'display_completed_numbers'
 STR_PARAMS_COL_LINE:str = 'col_line'
 STR_PARAMS_HILITE_VALUE:str = 'hilite_value'
 STR_PARAMS_SHOW_MATRIX:str = 'matrix'

@@ -14,8 +14,9 @@ from GUIConsts import DEFAULT_FONT_NAME, DEFAULT_FONT_SIZE
 
 # Ligthning of colours
 #
-COLOUR_LIGHTENING_STRONG:int = 70       # light factor (100 is white)
+COLOUR_LIGHTENING_STRONG:int = 70
 COLOUR_LIGHTENING_SLIGHT:int = 45
+
 
 # IDs of colours used by app.
 #
@@ -85,9 +86,9 @@ colourThemes = {
             (216, 187, 204),
             (83, 86, 83),       # Selected bkgrnd & txt for solving
             (216, 187, 204),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     },
@@ -123,9 +124,9 @@ colourThemes = {
             (250, 250, 250),
             (253, 164, 231),    #(177, 241, 210),    # Selected bkgrnd & txt for solving
             (250, 250, 250),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     },
@@ -160,9 +161,9 @@ colourThemes = {
             (250, 250, 250),
             (253, 164, 231),    #(177, 241, 210),    # Selected bkgrnd & txt for solving
             (250, 250, 250),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     },
@@ -197,9 +198,9 @@ colourThemes = {
             (255, 255, 255),
             (50, 50, 255),      # Selected bkgrnd & txt for creation
             (255, 255, 255),
+            (0,255,0),
             (255,255,0),
             (0,0,255),
-            (0,255,0),
             (255,0,0),
             ],
     }
@@ -225,7 +226,7 @@ class ownColour:
     a:int   # alpha
     l:int   # light percent
 
-    def __init__(self, rgb:tuple[int,int,int] | None, alpha:int | None = None, light:int | None = None):
+    def __init__(self, rgb:tuple[int,int,int] | None = None, alpha:int | None = None, light:int | None = None):
         if rgb is not None:
             self.r = rgb[0]
             self.g = rgb[1]
@@ -258,7 +259,7 @@ class ownFont:
     def __repr__(self):
         return f"Font : {self.faceName} x {self.size} pt\n\tWeight : {self.weight} - italic : {'yes' if self.italic else 'no'}"
 
-# Informations about graphic theme
+# Informations about a graphic theme
 #
 class ownTheme:
     def __init__(self, name:str | None = None):
