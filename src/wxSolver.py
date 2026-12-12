@@ -1006,14 +1006,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             wx.MessageBox(GUIStrings.STR_HELP_ARRAY_FULL, GUIStrings.STR_HELP_OFFER,
                         wx.ICON_EXCLAMATION | wx.OK, self)
         else:
+            self._notify_start()
+            self.edition_.moveTo(pos)
+            self._edit_countChanged()
+
             if self.helpers_.redrawAll:
                 self._edit_updatePos(pointer(pos), self.edition_.currentPos_)
             else:
                 self.draw_update()
-
-            self._notify_start()
-            self.edition_.moveTo(pos)
-            self._edit_countChanged()
 
     # Show a single randomly choosen error (if any)
     def _help_randomError(self):
