@@ -522,18 +522,34 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 radius:int = w // 2 - GUIConsts.EXT_BORDER_THICK
                 x-=2*w + GUIConsts.EXT_BORDER_THICK
                 y+=GUIConsts.VALUES_SPACE
+                start:float = 0.0
+                end:float = 90.0
+
 
                 for id, count in enumerate(self.sudoku_.numbers_):
-                    if count == VALUE_MAX:
+                    #if count == VALUE_MAX:
+                    if count > 0:
                         self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
-                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                        #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_EVEN].other))
+                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_ODD].other))
                     else:
                         self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
                         self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
 
-                    self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+                    if count > 0:
+                        start = end - 40 * count
+                        if start < 0.0 : start += 360.0
+                        self.memDC_.DrawEllipticArc(x, y, 2 * radius, 2 * radius, start, end)
 
-                    if count == VALUE_MAX:
+                        self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other, 1 , wx.PENSTYLE_SOLID))
+                        #self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other, wx.TRANSPARENT))
+                        self.memDC_.SetBrush(wx.TRANSPARENT_BRUSH)
+                        self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+                    else:
+                        self.memDC_.DrawCircle(x + radius, y + radius, radius)  # always draw the circle
+
+                    #if count == VALUE_MAX:
+                    if count > 0:
                         value = id + 1
                         self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
                         self.memDC_.DrawText(str(value), x + self.textOffsets_[value-1][1].x, y + 1 + self.textOffsets_[value-1][1].y)
@@ -1053,7 +1069,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     def hyp_onComboSelect(self, colID:int)->list[hypColourID] | None:
         if colID > hypColourID.NO_HYP and -1 == self.hypsColours_.getIndex(colID):
             added:bool = self.hypsColours_.append(hypColourID(colID))
-            print(added)
             self.hypsPanel_.hyp_add(colID, added)
 
             curElmnt:element = self.sudoku_[self.edition_.currentPos_.index]
@@ -2166,7 +2181,6 @@ class wxSolverFrame(wxMainFrame):
     # User choose an help item in the combo
     def _hyp_onComboSelect(self, event: wx.CommandEvent):
         index:int = self.hypsCombo_.GetSelection()  # pyright: ignore[reportAssignmentType]
-
         if index != wx.NOT_FOUND:
             data:wxOwnComboData | None = self.hypsCombo_.GetClientData(index)  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
             if data is not None and isinstance(data, wxOwnComboData) and data.id_ != 0 :  # pyright: ignore[reportUnknownMemberType]
