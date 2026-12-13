@@ -528,7 +528,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 for id, count in enumerate(self.sudoku_.numbers_):
                     self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other, 1 , wx.PENSTYLE_SOLID))
                     self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_CANVAS_BK].other))
-                    self.memDC_.DrawRectangle(wx.Point(x, y), wx.Size(radius, radius))  # Erase first
+                    self.memDC_.DrawRectangle(wx.Point(x, y), wx.Size(2 * radius + 1, 2 * radius + 1))  # Erase first
 
                     if count > 0:
                         self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
@@ -536,16 +536,14 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
                         start = end - 40 * count
                         if start < 0.0 : start += 360.0
-                        self.memDC_.DrawEllipticArc(x, y, 2 * radius, 2 * radius, start, end)
+                        self.memDC_.DrawEllipticArc(x, y, 2 * radius, 2 * radius, start, end)   # Progress arc
 
-                        # full circle border
                         self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other, 1 , wx.PENSTYLE_SOLID))
                         self.memDC_.SetBrush(wx.TRANSPARENT_BRUSH)
-                        self.memDC_.DrawCircle(x + radius, y + radius, radius)
+                        self.memDC_.DrawCircle(x + radius, y + radius, radius)  # Full circle border
 
-                        value = id + 1
-                        self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT].other)
-                        self.memDC_.DrawText(str(value), x + self.textOffsets_[value-1][1].x, y + 1 + self.textOffsets_[value-1][1].y)
+                        self.memDC_.SetTextForeground(self.theme_[GUITheme.colourID.ID_ORIGINAL_TXT if count == VALUE_MAX else GUITheme.colourID.ID_PROGRESS_ARC_TXT].other)
+                        self.memDC_.DrawText(str(id + 1), x + self.textOffsets_[id][1].x, y + 1 + self.textOffsets_[id][1].y)
 
                     y+=(w + GUIConsts.VALUES_BORDER)
 
@@ -1750,6 +1748,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         col4.copy(self.theme_.colours_[GUITheme.colourID.ID_SEL_SOLVE_BK])   # Show same value when resolving
         col4.l = GUITheme.COLOUR_LIGHTENING_SLIGHT
         self.theme_.colours_.append(col4)
+
+        col5:GUITheme.ownColour = GUITheme.ownColour(rgb=None)
+        col5.copy(self.theme_.colours_[GUITheme.colourID.ID_ORIGINAL_TXT])   # Show same value when resolving
+        col5.l = GUITheme.COLOUR_LIGHTENING_STRONG
+        self.theme_.colours_.append(col5)
 
         return  (len(self.theme_.colours_) - GUITheme.colourID.ID_COLOUR_COUNT)
 

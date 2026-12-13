@@ -17,7 +17,6 @@ from GUIConsts import DEFAULT_FONT_NAME, DEFAULT_FONT_SIZE
 COLOUR_LIGHTENING_STRONG:int = 70
 COLOUR_LIGHTENING_SLIGHT:int = 45
 
-
 # IDs of colours used by app.
 #
 class colourID(IntEnum):
@@ -47,6 +46,7 @@ class colourID(IntEnum):
     ID_SEL_COL_LINE_SOLVE_BK = ID_COLOUR_COUNT + 1
     ID_SAME_VALUE_CREATE_BK = ID_COLOUR_COUNT + 2       # Show same value
     ID_SAME_VALUE_SOLVE_BK = ID_COLOUR_COUNT + 3
+    ID_PROGRESS_ARC_TXT = ID_COLOUR_COUNT + 4
 
 #  Themes with colours in RGB
 #

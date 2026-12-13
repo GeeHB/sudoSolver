@@ -21,7 +21,7 @@
 #### todo
   * Array creation : find a new algo ?
     
-#### Version 4.1.5
+#### Version 4.1.6
 * 12 dec. 2026
 * Added :
   * Show value when complete (ie when the 9 elements of a value are visible)
@@ -29,6 +29,7 @@
 * Corrections:
   * BUG : Empty grid should not been editable
   * Invalid elements' values count
+  * Diplay progress arc for elements ' values
 
 #### Version 4.1.4
 * 4 dec. 2026
