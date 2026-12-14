@@ -1562,6 +1562,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self.draw() # redraw the whole matrix
                 self._draw_helpMatrix_ex()
 
+    #
     # Parameters
     #
 
@@ -1610,6 +1611,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             json.dump(parameters, f, indent=4)
 
     # Conversion for parameters file
+    #
     def _params_str2bool(self, value:str)->bool:
         return (value == GUIStrings.STR_YES)
 
@@ -1709,6 +1711,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Show resolution stats
     #
+    #   byUser : If True indicatres that soltion was found by the user
+    #
     @override
     def _resolve_showStats(self, byUser:bool = True):
         if not byUser:
@@ -1718,7 +1722,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         else:
             wx.MessageBox(GUIStrings.STR_FOUND_SOLUTION,
                 GUIStrings.STR_CONGRATULATIONS, wx.ICON_INFORMATION | wx.OK, self)
-
 
     #
     # Themes
@@ -1751,13 +1754,19 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self.theme_.colours_.append(col4)
 
         col5:GUITheme.ownColour = GUITheme.ownColour(rgb=None)
-        col5.copy(self.theme_.colours_[GUITheme.colourID.ID_ORIGINAL_TXT])   # Show same value when resolving
+        col5.copy(self.theme_.colours_[GUITheme.colourID.ID_ORIGINAL_TXT])   # Number when not completed
         col5.l = GUITheme.COLOUR_LIGHTENING_STRONG
         self.theme_.colours_.append(col5)
 
         return  (len(self.theme_.colours_) - GUITheme.colourID.ID_COLOUR_COUNT)
 
-    # Change colour's theme
+    # Change colours' theme
+    #
+    #   name : name of the new theme
+    #   force : if True the new theme will be installed even if it's already in place
+    #
+    #   @return : True if installed
+    #
     @override
     def _theme_changeByName(self, name:str, force:bool = False)->bool:
         ret:bool = solver.solver._theme_changeByName(self, name, force)
@@ -1778,6 +1787,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         return ret
 
     # Convert colour objects from ownColour to wx.Colour
+    #
     @override
     def _theme_convertColours(self):
         for id in range(len(self.theme_)):
@@ -1792,6 +1802,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self.theme_[id].other = self.theme_[id].other.ChangeLightness(100 + basicColour.l)
 
     # Set a new font (new name or new size)
+    #
     def _theme_fontChanged(self):
         if self.memDC_ is not None and self.memDC_.IsOk():
             self._draw_fontSize2PixelSize()
@@ -1828,6 +1839,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #  @selected : Is the element selected ?
     #
     #  @return : Tuple(bk Colour, txt Colour)
+    #
     @override
     def _theme_getElementColours(self, pos:int, selected:bool = False)->tuple[int,int]:
         colours:tuple[int,int] = super()._theme_getElementColours(pos, selected)    # get default colours
@@ -1842,7 +1854,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             # Show same number
             value:int|None = self.sudoku_[pos].num
             sel:int | None = self.sudoku_[self.edition_.currentPos_.index].num
-            if self.helpers_.highLightValue and sel is not None and sel == value:
+            if self.helpers_.highLightValue and sel is not None and sel > 0 and sel == value:
                 colours = (GUITheme.colourID.ID_SAME_VALUE_CREATE_BK if self.edition_.creating else GUITheme.colourID.ID_SAME_VALUE_SOLVE_BK, colours[1])
 
         return colours
@@ -1867,17 +1879,31 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             case _ :
                 event.Skip()
 
+    # Is a timer set (started)
+    #
+    #   id : id of timer to check
+    #
+    #   @return : True if timer is started, False in all other cases
+    #
     def _timer_isSet(self, id:int)->bool:
         return self.timers_[id].isSet()
 
-    # stop and restart
+    # Stop and restart a timer
+    #
+    #   id : id of the timer
+    #
     def _timer_reset(self, id:int):
         self._timer_stop(id)
         self._timer_start(id)
 
+    # start given timer
     def _timer_start(self, id:int):
         self.timers_[id].start()
 
+    # Stop one or all timers
+    #
+    #   id : id of timer to be stopped. If None, all timers will be stopped
+    #
     def _timer_stop(self, id:int|None = None):
         if id is not None:
             self.timers_[id].stop()
