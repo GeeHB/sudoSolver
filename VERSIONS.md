@@ -20,14 +20,16 @@
 
 #### todo
   * Array creation : find a new algo ?
+  * Tests errors before entering solving mode => if errors on original elements no solution !!!
     
 #### Version 4.1.6
-* 12 dec. 2026
+* 14 dec. 2026
 * Added :
   * Show value when complete (ie when the 9 elements of a value are visible)
   * Remove math.floor calls, replaced by //
 * Corrections:
   * BUG : Empty grid should not been editable
+  * BUG : When leaving creation mode, previous solution (if exists) should be cleared
   * Invalid elements' values count
   * Diplay progress arc for elements ' values
 

@@ -125,21 +125,6 @@ class sudoku(threading.Thread):
     def found(self, newVal : bool):
         self.found_ = newVal
 
-    def hasASolution(self):
-        self.found = False
-        if self.isOk():
-            for elmnt in self.elements_:
-                if not elmnt.hasASolution():
-                    return False
-            self.found = True   # !!!
-        return self.found
-
-    # Save solution
-    def toSolution(self):
-        if self.isOk() and self.found:
-            for elmnt in self.elements_:
-                elmnt.solution = elmnt.num
-
     # # attempts
     @property
     def attempts(self)->int:
@@ -740,7 +725,7 @@ class sudoku(threading.Thread):
             index = -1
             while id > 0 :
                 index+=1
-                if self[index].isEmpty() and self[index].hasASolution():
+                if self[index].isEmpty() and self[index].solution_exist():
                     id-=1
             self.nonEmptyCount_+=1
 
@@ -1243,6 +1228,36 @@ class sudoku(threading.Thread):
             self.found = False
 
     #
+    # Solution(s)
+    #
+
+    # Check wether a whole solution exists
+    #
+    #   @return : True if a solution exist for every element
+    #
+    def solution_exist(self)->bool:
+        self.found = False
+        if self.isOk():
+            for elmnt in self.elements_:
+                if not elmnt.solution_exist():
+                    return False
+            self.found = True   # !!!
+        return self.found
+
+    # Remove solution
+    def solution_remove(self):
+        if self.isOk():
+            for elmnt in self.elements_:
+                elmnt.solution = None
+            self.found = False
+
+    # Save solution
+    def solution_save(self):
+        if self.isOk() and self.found:
+            for elmnt in self.elements_:
+                elmnt.solution = elmnt.num
+
+    #
     # operators override
     #
 
@@ -1264,16 +1279,21 @@ class sudoku(threading.Thread):
     def __str__(self)->str:
         return self.toStr()
 
-    def toStr(self, showSoluce:bool = False)->str:
+    def toStr(self, showAll:bool = False)->str:
         output:str = ""
         if self.isOk() :
             position:pointer = pointer(game=False)
             for _ in range(LINE_COUNT):
                 output+="\n"
                 for _ in range(ROW_COUNT):
-                    currentElement=self.elements_[position.index]
-                    value=currentElement.solution if showSoluce else currentElement.num
-                    output+=f" {"-" if (value is None or value == 0) else str(value)} "
+                    currentElement=self[position.index]
+                    value=currentElement.num
+                    sValue = f"{'-' if (value is None or value == 0) else str(value)}"
+                    if showAll:
+                        soluce=currentElement.solution
+                        output+=f" ({sValue},{'-' if (soluce is None or soluce == 0) else str(soluce)},{currentElement.status_.value})"
+                    else:
+                        output+=f" {sValue} "
                     position+=1
             output+="\n"
         return output

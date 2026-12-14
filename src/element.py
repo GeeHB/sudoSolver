@@ -81,7 +81,7 @@ class element:
     def solution(self, newVal : int | None):
         self.solution_ = newVal
 
-    def hasASolution(self)->bool:
+    def solution_exist(self)->bool:
         return self.solution_ is not None and self.solution_ > 0
 
     # 'show'/set the solution for the given element

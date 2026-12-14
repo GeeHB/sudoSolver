@@ -358,7 +358,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.sudoku_.file_tempExists():
             try:
                 self.hypsColours_.fromTemp(self.sudoku_.file_tempLoad())    # always load temp file
-                self.sudoku_.hasASolution() # ensure the soluce has been successfully reloaded
+                self.sudoku_.solution_exist() # ensure the soluce has been successfully reloaded
 
                 # Hyps and associated colours
                 cols:list[hypColourID] = self.hypsColours_.toList()
@@ -775,6 +775,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.edition_.creating:
             self.parent_.hyp_onClear()
             self.sudoku_.edit_acceptAll(True)
+            self.sudoku_.solution_remove()      # No 'old' solution
 
         self._edit_stop()
         self._hyp_updateNonEmptyCount()
@@ -1443,10 +1444,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
     def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.sudoku_.isOk():
-            #print(self.sudoku_.toStr(True))
-            print(self.sudoku_.numbers_)
+            print(self.sudoku_.toStr(True))
+            #print(self.sudoku_.numbers_)
         else:
-            print("Empty")
+            print("Empty array")
         """
         newPos: tuple[int, int,int] = self._mouse_translatePosition(pos=(event.x, event.y))
         print(f"Position : {newPos}")
