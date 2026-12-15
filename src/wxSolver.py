@@ -1140,8 +1140,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_MATRIX, menuConsts.IDS_DISPLAY_HELP_MATRIX)
         displayMenu.Check(menuConsts.ID_DISPLAY_HELP_MATRIX, self.helpers_.showMatrix)
 
-        displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COMPLETED, menuConsts.IDS_DISPLAY_HELP_COMPLETED)
-        displayMenu.Check(menuConsts.ID_DISPLAY_HELP_COMPLETED, self.helpers_.showMatrix and self.helpers_.displayCompleted)
+        displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_NUMBERS_COUNT, menuConsts.IDS_DISPLAY_HELP_NUMBERS_COUNT)
+        displayMenu.Check(menuConsts.ID_DISPLAY_HELP_NUMBERS_COUNT, self.helpers_.showMatrix and self.helpers_.displayCompleted)
         displayMenu.AppendSeparator()
 
         displayMenu.AppendCheckItem(menuConsts.ID_DISPLAY_HELP_COL_LINE, menuConsts.IDS_DISPLAY_HELP_COL_LINE)
@@ -1288,9 +1288,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self._theme_fontChanged()
                 self.draw_update()
 
-                self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COMPLETED, self.helpers_.showMatrix)
+                self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_NUMBERS_COUNT, self.helpers_.showMatrix)
 
-            case menuConsts.ID_DISPLAY_HELP_COMPLETED:
+            case menuConsts.ID_DISPLAY_HELP_NUMBERS_COUNT:
                 self.helpers_.displayCompleted = not self.helpers_.displayCompleted
                 self.draw_update()
 
@@ -1360,7 +1360,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         #state : bool = not editOn
         state : bool = True
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_MATRIX, state)
-        self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COMPLETED, state)
+        self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_NUMBERS_COUNT, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_COL_LINE, state)
         self.menuBar_.Enable(menuConsts.ID_DISPLAY_HELP_NUMBER, state)
 
@@ -1400,8 +1400,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                     if -1 == self._edit_setValue(value)  :
                         self._edit_setValue(0)  # click on empty proposal
                     self._edit_countChanged()
-                    self._draw_helpMatrix_ex()
-                    self._draw_selectedElement()    # update selected item (don't wait for 'blink')
+
+                    if self.helpers_.redrawAll :
+                        self.draw()
+                    else:
+                        self._draw_helpMatrix_ex()
+                        self._draw_selectedElement()    # update selected item (don't wait for 'blink')
 
                 case _:
                     event.Skip()  # Allow other handlers to process the event
@@ -1852,7 +1856,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                     colours = (GUITheme.colourID.ID_SEL_COL_LINE_CREATE_BK if self.edition_.creating else GUITheme.colourID.ID_SEL_COL_LINE_SOLVE_BK, colours[1])    # Same txt colour and use 'light' selected background
 
             # Show same number
-            value:int|None = self.sudoku_[pos].num
+            value:int | None = self.sudoku_[pos].num
             sel:int | None = self.sudoku_[self.edition_.currentPos_.index].num
             if self.helpers_.highLightValue and sel is not None and sel > 0 and sel == value:
                 colours = (GUITheme.colourID.ID_SAME_VALUE_CREATE_BK if self.edition_.creating else GUITheme.colourID.ID_SAME_VALUE_SOLVE_BK, colours[1])

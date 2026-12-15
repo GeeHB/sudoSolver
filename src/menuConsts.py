@@ -25,8 +25,8 @@ ID_DISPLAY_CENTER:int = wx.NewIdRef().GetId()  # pyright: ignore[reportUnknownMe
 IDS_DISPLAY_HELP_MATRIX:str = f"{GUIStrings.STR_DISPLAY_HELP_MATRIX}\tCtrl+H"
 ID_DISPLAY_HELP_MATRIX:int = wx.NewIdRef().GetId()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
 
-IDS_DISPLAY_HELP_COMPLETED:str = GUIStrings.STR_DISPLAY_HELP_COMPLETED
-ID_DISPLAY_HELP_COMPLETED:int = wx.NewIdRef().GetId()   # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
+IDS_DISPLAY_HELP_NUMBERS_COUNT:str = GUIStrings.STR_DISPLAY_HELP_NUMBERS_COUNT
+ID_DISPLAY_HELP_NUMBERS_COUNT:int = wx.NewIdRef().GetId()   # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
 
 IDS_DISPLAY_HELP_COL_LINE:str = GUIStrings.STR_DISPLAY_HELP_COL_LINE
 ID_DISPLAY_HELP_COL_LINE:int = wx.NewIdRef().GetId()  # pyright: ignore[reportUnknownMemberType, reportUnknownVariableType]
