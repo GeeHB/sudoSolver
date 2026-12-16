@@ -23,10 +23,11 @@
   * Tests errors before entering solving mode => if errors on original elements no solution !!!
     
 #### Version 4.1.6
-* 14 dec. 2026
+* 16 dec. 2026
 * Added :
-  * Show value when complete (ie when the 9 elements of a value are visible)
-  * Remove math.floor calls, replaced by //
+  * Show value when completed (ie when the 9 elements of a value are visible) => arc drawing
+  * Remove math.floor calls, replaced by // (when possible ...)
+  * Display first used value when an hyptohesis is rected (allowing the user to use another one)
 * Corrections:
   * BUG : Empty grid should not been editable
   * BUG : When leaving creation mode, previous solution (if exists) should be cleared

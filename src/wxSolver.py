@@ -415,7 +415,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         event.Skip()  # Allow other handlers to process the key
 
-    # User just finished a sudoku
+    # User has just finished the sudoku
     #
     def _completed(self):
         self._resolve_showStats(True)
@@ -1076,9 +1076,12 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         return None
 
     # Reject current hyp. => all values tagged will loose their tag
+    #
+    #   @return : count of rejeccted elements or 0 on error
+    #
     def _hyp_reject(self)->int:
-        id:int = len(self.hypsColours_)
         count:int = 0
+        id:int = len(self.hypsColours_)
         if id > 1:
             col, position = self.hypsColours_[id - 1]
             if position is not None:
@@ -1086,11 +1089,11 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 count = self.sudoku_.hyp_reject(col)
                 self.hypsColours_.pop()
 
-                if prev is not None:        # ???
-                  wx.MessageBox(f"{GUIStrings.STR_HYP_REJECTED_VALUE}{prev}", GUIStrings.STR_HYP_REJECT, wx.ICON_INFORMATION, self)
-
                 self.edition_.moveTo(position)
-                self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
+                self._draw_selectionBlink()
+
+                if prev is not None:        # ???
+                    wx.MessageBox(f"{GUIStrings.STR_HYP_REJECTED_VALUE}{prev}", GUIStrings.STR_HYP_REJECT, wx.ICON_INFORMATION, self)
 
                 self.parent_.hyp_onReject(self.hypsColours_.toList())
 
@@ -1106,6 +1109,9 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         self._edit_countChanged()
 
     # Accept the current hyp. => all tagged values will get prev. hyp. tag if exists or no tag (final validation)
+    #
+    #   @return : Count of validated elements or 0 on error
+    #
     def _hyp_validate(self)->int:
         id:int = len(self.hypsColours_)
         count:int=0
@@ -1213,7 +1219,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         # Show help
         entries.append(wx.AcceleratorEntry(wx.ACCEL_CTRL, ord('H'), menuConsts.ID_DISPLAY_HELP_MATRIX))
 
-        # Create
+        # 'Create' menu
         entries.append(wx.AcceleratorEntry(wx.ACCEL_CTRL, ord('0'), menuConsts.ID_CREATE_EMPTY))
         entries.append(wx.AcceleratorEntry(wx.ACCEL_CTRL, wx.WXK_NUMPAD0, menuConsts.ID_CREATE_EMPTY))
         entries.append(wx.AcceleratorEntry(wx.ACCEL_CTRL, ord('1'), menuConsts.ID_CREATE_EASY))
@@ -1235,7 +1241,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Check/handle menu event from contextual menu
     #
-    #   return True if item has been handled
+    #   menuId : Menu item id
+    #
+    #   @return : True if item has been handled
+    #
     def _menu_handleContextualItems(self, menuId:int)->bool:
         done:bool = False
 
@@ -1254,7 +1263,6 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if done:
             self._edit_countChanged()
 
-        # Not found
         return done
 
     # Click on a menu item
@@ -1450,8 +1458,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # User press middle button
     #
-    #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
-    def _mouse_onRButtonUp(self, event:wx.MouseEvent):
+    def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    #def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.sudoku_.isOk():
             print(self.sudoku_.toStr(True))
             #print(self.sudoku_.numbers_)
@@ -1470,8 +1478,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # User pressed the right button => display contextual menu
     #
-    def _mouse_onMButtonDown(self, event:wx.MouseEvent):
-    #def _mouse_onRButtonUp(self, event:wx.MouseEvent):
+    #def _mouse_onMButtonDown(self, event:wx.MouseEvent):
+    def _mouse_onRButtonUp(self, event:wx.MouseEvent):
         if self.edition_.editing and self.helpers_.showMatrix:
             self.edition_.validate()
             clickPos:tuple[int, int, int] = self._mouse_translatePosition(pos=(event.x, event.y))
@@ -1499,6 +1507,8 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         event.Skip()  # Allow other handlers to process the event
 
     # Mouse position : client -> array coordinates
+    #
+    # pos : Mouse coordinates
     #
     # @return : (ZoneID, x coordinate, y coordinate)
     #           If ZoneID == ZONE_NOWHERE, x and y are undefined
@@ -1582,6 +1592,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         return str(fullPath)
 
     # Loading parameters
+    #
     def _params_load(self):
         filePath:pathlib.Path = pathlib.Path(self._params_getFilename())
         if filePath.exists() :
@@ -1606,6 +1617,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
                 self.helpers_.highLightValue = self._params_str2bool(parameters[GUIStrings.STR_PARAMS_HILITE_VALUE])
 
     # Saving parameters
+    #
     def _params_save(self):
         parameters:dict[str, str | int] = {}
 
@@ -1621,10 +1633,23 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Conversion for parameters file
     #
+    # value : string to convert
+    #
+    # @return : True if value is "Yes"
+    #
     def _params_str2bool(self, value:str)->bool:
         return (value == GUIStrings.STR_YES)
 
+    #
+    # Obvious values
+    #
+
     # Find all the obvious values
+    #
+    #
+    #   showDlg : if True, message boxes are displayed
+    #
+    #   @return : count of values found
     #
     def _obvious_findValues(self, showDlg:bool)->int:
         count = 0
@@ -1643,6 +1668,10 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         return count
 
     # Find an obvious value
+    #
+    #   showDlg : if True, message boxes are displayed
+    #
+    #   @return : True if a value has been found
     #
     def _obvious_findSingleValue(self, showDlg:bool)->bool:
         if self.sudoku_.isOk() :
