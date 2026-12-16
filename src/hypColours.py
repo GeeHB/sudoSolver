@@ -37,6 +37,13 @@ class hypColours:
         out+="]"
         return out
 
+    # Accessing an element
+    #
+    def __getitem__(self, index: int):
+        if index < 0 or index>=len(self):
+            raise IndexError
+        return self.datas_[index]
+
     # Clear the list
     def clear(self):
         self.datas_.clear()

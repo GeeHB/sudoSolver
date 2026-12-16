@@ -150,6 +150,8 @@ STR_TIP_HYP_REJECT:str = 'Reject the current hyptothesis'
 STR_HYP_SET:str = 'Set a new hyupothesis'
 STR_HYP_CURRENT_POS:str = 'Apply to the current position ?'
 
+STR_HYP_REJECTED_VALUE:str = 'First rejected value at current position was :'
+
 STR_EDIT_END:str =  STR_CREATE_DONE
 STR_TIP_EDIT_END:str = 'End and validate edition'
 

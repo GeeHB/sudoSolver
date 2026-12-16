@@ -1080,19 +1080,24 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         id:int = len(self.hypsColours_)
         count:int = 0
         if id > 1:
-            count = self.sudoku_.hyp_reject(self.hypsColours_.getColIDAt(id-1))
-            position:int | None = self.hypsColours_.pop()
-
+            col, position = self.hypsColours_[id - 1]
             if position is not None:
+                prev:int | None = self.sudoku_[position].num
+                count = self.sudoku_.hyp_reject(col)
+                self.hypsColours_.pop()
+
+                if prev is not None:        # ???
+                  wx.MessageBox(f"{GUIStrings.STR_HYP_REJECTED_VALUE}{prev}", GUIStrings.STR_HYP_REJECT, wx.ICON_INFORMATION, self)
+
                 self.edition_.moveTo(position)
                 self._edit_updatePos(self.edition_.currentPos_, self.edition_.prevPos_)
 
-            self.parent_.hyp_onReject(self.hypsColours_.toList())
+                self.parent_.hyp_onReject(self.hypsColours_.toList())
 
-            if self.helpers_.showColAndLine:
-                self._edit_updatePos(self.edition_.currentPos_)
-            else:
-                self.draw_update()
+                if self.helpers_.showColAndLine:
+                    self._edit_updatePos(self.edition_.currentPos_)
+                else:
+                    self.draw_update()
         return count
 
     # Update setted elements count
@@ -1759,7 +1764,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
         col5:GUITheme.ownColour = GUITheme.ownColour(rgb=None)
         col5.copy(self.theme_.colours_[GUITheme.colourID.ID_ORIGINAL_TXT])   # Number when not completed
-        col5.l = GUITheme.COLOUR_LIGHTENING_STRONG
+        col5.l = GUITheme.COLOUR_LIGHTENING_SOFT
         self.theme_.colours_.append(col5)
 
         return  (len(self.theme_.colours_) - GUITheme.colourID.ID_COLOUR_COUNT)
@@ -1867,7 +1872,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
     # Timers
     #
 
-    # Timer notification
+    # Timer notification - called by sys.
     #
     def _timer_handleEvent(self, event : wx.Event):
         match (event.Id - GUIConsts.TIMER_ID_FIRST):
@@ -1883,7 +1888,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
             case _ :
                 event.Skip()
 
-    # Is a timer set (started)
+    # Is a timer set (started) ?
     #
     #   id : id of timer to check
     #

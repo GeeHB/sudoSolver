@@ -15,6 +15,7 @@ from GUIConsts import DEFAULT_FONT_NAME, DEFAULT_FONT_SIZE
 # Ligthning of colours
 #
 COLOUR_LIGHTENING_STRONG:int = 70
+COLOUR_LIGHTENING_SOFT:int = 55
 COLOUR_LIGHTENING_SLIGHT:int = 45
 
 # IDs of colours used by app.
