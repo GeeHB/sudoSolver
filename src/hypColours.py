@@ -93,6 +93,11 @@ class hypColours:
     def getColIDAt(self, where:int)->element.hypColourID:
         return self.datas_[where][0] if where>=0 and where < len(self.datas_) else element.hypColourID.NO_HYP # Invalid index
 
+    # Get the colour of the first (top) item
+    def getTopColourID(self)->element.hypColourID:
+        count:int = len(self)
+        return self.getColIDAt(count - 1) if count else element.hypColourID.NO_HYP
+
     # Get a copy of indexed values
     def getAt(self, where:int)->tuple[element.hypColourID, int | None] | None:
         if where>=0 and where < len(self.datas_):

@@ -38,6 +38,7 @@ class colourID(IntEnum):
     ID_SEL_CREATE_TXT = auto()
     ID_SEL_SOLVE_BK = auto()      # Selected text and bkgrnd - solving
     ID_SEL_SOLVE_TXT = auto()
+    ID_PROGRESS_ARC_BK = auto()   # Filled arc for found numbers
     ID_TAG_1 = auto()
     ID_TAG_2 = auto()
     ID_TAG_3 = auto()
@@ -87,6 +88,7 @@ colourThemes = {
             (216, 187, 204),
             (83, 86, 83),       # Selected bkgrnd & txt for solving
             (216, 187, 204),
+            (54, 80, 101),       # Filled arc
             (0,255,0),
             (255,255,0),
             (0,0,255),
@@ -125,6 +127,7 @@ colourThemes = {
             (250, 250, 250),
             (253, 164, 231),    #(177, 241, 210),    # Selected bkgrnd & txt for solving
             (250, 250, 250),
+            (202, 202, 202),       # Filled arc
             (0,255,0),
             (255,255,0),
             (0,0,255),
@@ -162,6 +165,7 @@ colourThemes = {
             (250, 250, 250),
             (253, 164, 231),    #(177, 241, 210),    # Selected bkgrnd & txt for solving
             (250, 250, 250),
+            (202, 202, 202),       # Filled arc
             (0,255,0),
             (255,255,0),
             (0,0,255),
@@ -186,7 +190,7 @@ colourThemes = {
             (81, 154, 186),
             (61,61,61),
             (230, 230, 255),
-            (81, 154, 186),
+            (81, 154, 186),     # Frame border
             (230, 230, 255),
             (230, 230, 255),
             (220, 220, 245),
@@ -199,6 +203,7 @@ colourThemes = {
             (255, 255, 255),
             (50, 50, 255),      # Selected bkgrnd & txt for creation
             (255, 255, 255),
+            (103, 80, 164),       # Filled arc
             (0,255,0),
             (255,255,0),
             (0,0,255),
@@ -240,6 +245,9 @@ class ownColour:
         self.a = alpha if alpha is not None else 255
         self.l = light if light is not None else 0
         self.other:Any = None
+
+    def __repr__(self):
+        return f"({self.r}, {self.g}, {self.b}) alpha = {self.a} - light = {self.l} - Other = {self.other}"
 
     def copy(self, other:ownColour):  # noqa: F821
         self.r = other.r

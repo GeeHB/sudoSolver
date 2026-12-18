@@ -18,10 +18,20 @@
 * All OS
    * PyGame 2.1.2
 
-#### todo
+#### todo 
   * Array creation : find a new algo ?
-  * Tests errors before entering solving mode => if errors on original elements no solution !!!
+  * if hyp.on => set to obvious values
+  * Colour for number's arc
     
+#### Version 4.1.7
+* 18 dec. 2026
+* Added :
+  * Show value when completed (ie when the 9 elements of a value are visible) => arc drawing
+  * Remove math.floor calls, replaced by // (when possible ...)
+  * Display first used value when an hyptohesis is rected (allowing the user to use another one)
+* Corrections:
+  * If an hyp. is on obvious use it !
+
 #### Version 4.1.6
 * 16 dec. 2026
 * Added :

@@ -20,8 +20,8 @@ from sudoku import arrayComplexity
 #
 APP_SHORT_NAME = "sudoSolver"
 APP_NAME = f"{APP_SHORT_NAME}.py"
-APP_CURRENT_VERSION = "4.1.6"
-APP_RELEASE_DATE = "16/12/2026"
+APP_CURRENT_VERSION = "4.1.7"
+APP_RELEASE_DATE = "18/12/2026"
 APP_AUTHOR_SHORT = "GeeHB"
 APP_AUTHOR = f"{APP_AUTHOR_SHORT} (j.henrybarnaudiere@gmail.com)"
 

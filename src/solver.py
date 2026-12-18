@@ -488,7 +488,7 @@ class solver:
         #self.sudoku_.elements_[index].setValue(val, elementStatus.STATUS_ORIGINAL, True)
         self.sudoku_.modifyAt(pointer(index, False), value=val,
             status=(elementStatus.STATUS_ORIGINAL if self.edition_.creating else 0) | elementStatus.STATUS_SET | elementStatus.STATUS_MODIFIED,
-            hypColID=self.hypsColours_.getColIDAt(len(self.hypsColours_) - 1)
+            hypColID=self.hypsColours_.getTopColourID()
         )
         self.hypsColours_.setFirstPosition(index)
         self.edition_.status_.set(editStatus.EDIT_NO_REDRAW | editStatus.EDIT_MODIFIED)

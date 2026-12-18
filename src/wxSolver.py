@@ -532,7 +532,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
                     if count > 0:
                         self.memDC_.SetPen(wx.Pen(self.theme_[GUITheme.colourID.ID_FRAME_BORDER].other, 1 , wx.PENSTYLE_SOLID))
-                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_FRAME_BK_ODD].other))
+                        self.memDC_.SetBrush(wx.Brush(self.theme_[GUITheme.colourID.ID_PROGRESS_ARC_BK].other))
 
                         start = end - 40 * count
                         if start < 0.0 : start += 360.0
@@ -1669,7 +1669,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
 
     # Find an obvious value
     #
-    #   showDlg : if True, message boxes are displayed
+    #   showDlg : if True, a message box is displayed on error
     #
     #   @return : True if a value has been found
     #
@@ -1677,6 +1677,7 @@ class wxSolverCanvas(wxOwnPanel, solver.solver):
         if self.sudoku_.isOk() :
             id = self.sudoku_.obvious_findSingleValue()
             if id != -1 :
+                self.sudoku_[id].hypothesis = self.hypsColours_.getTopColourID()
                 self.edition_.moveTo(id)
                 self._edit_countChanged()
                 self.draw_update()
